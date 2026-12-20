@@ -1553,7 +1553,7 @@ client_id=client-A
 <p id="section-3.3.1-7">A client <span class="bcp14">MUST</span> ignore a target object that lacks a <span class="bcp14">REQUIRED</span> property or contains an invalid value, and <span class="bcp14">MAY</span> use the remaining targets. A response whose <code>supported_targets</code> property is missing or is not an array is invalid.<a href="#section-3.3.1-7" class="pilcrow">¶</a></p>
 <p id="section-3.3.1-8">If no Token Exchange Targets are available for the given subject token and client, the authorization server returns a JSON object with an empty <code>supported_targets</code> array: <code>{"supported_targets": []}</code>.<a href="#section-3.3.1-8" class="pilcrow">¶</a></p>
 <p id="section-3.3.1-9">The authorization server <span class="bcp14">MAY</span> omit targets, for example to limit disclosure (see <a href="#information-disclosure" class="auto internal xref">Section 5.4</a>) or to return only the choices that are useful to the client. The absence of a combination of parameters from the response does not mean that a token exchange request for it will fail.<a href="#section-3.3.1-9" class="pilcrow">¶</a></p>
-<p id="section-3.3.1-10">Discovery results reflect authorization at the time of the request and are not a guarantee. The authorization server evaluates each token exchange request on its own, without regard to any earlier discovery response. Discovery creates no reservation or other state that a token exchange request refers to, and a client can make a token exchange request without first calling this endpoint. A token exchange request for a discovered target might still fail (for example, if policy changed, the subject token expired, or the target became unavailable in the interim). A client <span class="bcp14">MUST</span> handle errors from the token exchange request <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span> rather than assuming a discovered target will succeed.<a href="#section-3.3.1-10" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-10">Discovery results reflect authorization at the time of the request and are not a guarantee. The authorization server <span class="bcp14">MUST</span> evaluate each token exchange request on its own, without regard to any earlier discovery response. Discovery creates no reservation or other state that a token exchange request refers to, and a client can make a token exchange request without first calling this endpoint. A token exchange request for a discovered target might still fail (for example, if policy changed, the subject token expired, or the target became unavailable in the interim). A client <span class="bcp14">MUST</span> handle errors from the token exchange request <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span> rather than assuming a discovered target will succeed.<a href="#section-3.3.1-10" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="response-example">
@@ -1584,7 +1584,10 @@ Cache-Control: no-store
     },
     {
       "audience": "https://api.example.com",
-      "resource": "https://api.example.com/orders",
+      "resource": [
+        "https://api.example.com/orders",
+        "https://api.example.com/inventory"
+      ],
       "requested_token_type":
         "urn:ietf:params:oauth:token-type:access_token",
       "scope": "orders.write",
@@ -1606,7 +1609,7 @@ Cache-Control: no-store
 }
 </pre><a href="#section-3.3.2-2" class="pilcrow">¶</a>
 </div>
-<p id="section-3.3.2-3">The first two targets share an audience. A client that needs to read inventory and update orders makes two token exchange requests, one for each target; the response does not indicate that a single request combining <code>orders.write</code> with <code>inventory.read</code> would be authorized.<a href="#section-3.3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.3.2-3">The first two targets share an audience and resources and differ only in their scopes. A client that needs to read inventory and update orders makes two token exchange requests, one for each target; the response does not indicate that a single request combining <code>orders.write</code> with <code>inventory.read</code> would be authorized.<a href="#section-3.3.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -1648,7 +1651,7 @@ Cache-Control: no-store
             <p id="section-3.5-3.1.1">The authorization server <span class="bcp14">MUST NOT</span> return a target that requires a binding method unless the client's registration shows that the client uses that method, for example a client whose <code>dpop_bound_access_tokens</code> client metadata (<span><a href="https://rfc-editor.org/rfc/rfc9449#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC9449" class="cite xref">RFC9449</a>]</span>) or <code>tls_client_certificate_bound_access_tokens</code> client metadata (<span><a href="https://rfc-editor.org/rfc/rfc8705#section-3.4" class="relref">Section 3.4</a> of [<a href="#RFC8705" class="cite xref">RFC8705</a>]</span>) is <code>true</code>.<a href="#section-3.5-3.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.5-3.2">
-            <p id="section-3.5-3.2.1">The authorization server <span class="bcp14">MUST NOT</span> return a target that it cannot issue with a binding to a client whose registration shows that the client always uses a binding method.<a href="#section-3.5-3.2.1" class="pilcrow">¶</a></p>
+            <p id="section-3.5-3.2.1">If the client's registration shows that the client always uses a binding method, the authorization server <span class="bcp14">MUST NOT</span> return a target that it cannot issue with that binding.<a href="#section-3.5-3.2.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-3.5-4">A client whose <code>dpop_bound_access_tokens</code> client metadata is <code>true</code> sends a DPoP proof in every token request, because the authorization server rejects its token requests that lack one (<span><a href="https://rfc-editor.org/rfc/rfc9449#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC9449" class="cite xref">RFC9449</a>]</span>).<a href="#section-3.5-4" class="pilcrow">¶</a></p>
@@ -2015,9 +2018,11 @@ Cache-Control: no-store
           <li class="normal" id="section-5.4-2.3">
             <p id="section-5.4-2.3.1">The authorization server <span class="bcp14">MAY</span> return different results based on the authenticated client to limit information disclosure<a href="#section-5.4-2.3.1" class="pilcrow">¶</a></p>
 </li>
+          <li class="normal" id="section-5.4-2.4">
+            <p id="section-5.4-2.4.1">The authorization server <span class="bcp14">SHOULD</span> log access to the discovery endpoint for security monitoring<a href="#section-5.4-2.4.1" class="pilcrow">¶</a></p>
+</li>
         </ul>
-<p id="section-5.4-3">Because each target describes parameters that are authorized together, a response can reveal finer-grained policy than a merged list of scopes would. For example, a read target without a matching write target can reveal that a claim needed for write access is not available for the subject. The authorization server <span class="bcp14">MAY</span> omit targets to limit such disclosure.
-* The authorization server <span class="bcp14">SHOULD</span> log access to the discovery endpoint for security monitoring<a href="#section-5.4-3" class="pilcrow">¶</a></p>
+<p id="section-5.4-3">Because each target describes parameters that are authorized together, a response can reveal finer-grained policy than a merged list of scopes would. For example, a read target without a matching write target can reveal that a claim needed for write access is not available for the subject. The authorization server <span class="bcp14">MAY</span> omit targets to limit such disclosure.<a href="#section-5.4-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="multi-tenant-information-disclosure">

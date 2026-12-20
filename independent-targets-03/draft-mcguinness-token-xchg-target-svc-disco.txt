@@ -543,7 +543,7 @@ client_id=client-A
    will fail.
 
    Discovery results reflect authorization at the time of the request
-   and are not a guarantee.  The authorization server evaluates each
+   and are not a guarantee.  The authorization server MUST evaluate each
    token exchange request on its own, without regard to any earlier
    discovery response.  Discovery creates no reservation or other state
    that a token exchange request refers to, and a client can make a
@@ -578,7 +578,10 @@ client_id=client-A
        },
        {
          "audience": "https://api.example.com",
-         "resource": "https://api.example.com/orders",
+         "resource": [
+           "https://api.example.com/orders",
+           "https://api.example.com/inventory"
+         ],
          "requested_token_type":
            "urn:ietf:params:oauth:token-type:access_token",
          "scope": "orders.write",
@@ -599,10 +602,11 @@ client_id=client-A
      ]
    }
 
-   The first two targets share an audience.  A client that needs to read
-   inventory and update orders makes two token exchange requests, one
-   for each target; the response does not indicate that a single request
-   combining orders.write with inventory.read would be authorized.
+   The first two targets share an audience and resources and differ only
+   in their scopes.  A client that needs to read inventory and update
+   orders makes two token exchange requests, one for each target; the
+   response does not indicate that a single request combining
+   orders.write with inventory.read would be authorized.
 
 3.4.  Using Discovered Targets
 
@@ -666,9 +670,9 @@ client_id=client-A
       [RFC9449]) or tls_client_certificate_bound_access_tokens client
       metadata (Section 3.4 of [RFC8705]) is true.
 
-   *  The authorization server MUST NOT return a target that it cannot
-      issue with a binding to a client whose registration shows that the
-      client always uses a binding method.
+   *  If the client's registration shows that the client always uses a
+      binding method, the authorization server MUST NOT return a target
+      that it cannot issue with that binding.
 
    A client whose dpop_bound_access_tokens client metadata is true sends
    a DPoP proof in every token request, because the authorization server
@@ -1064,13 +1068,15 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
    *  The authorization server MAY return different results based on the
       authenticated client to limit information disclosure
 
+   *  The authorization server SHOULD log access to the discovery
+      endpoint for security monitoring
+
    Because each target describes parameters that are authorized
    together, a response can reveal finer-grained policy than a merged
    list of scopes would.  For example, a read target without a matching
    write target can reveal that a claim needed for write access is not
    available for the subject.  The authorization server MAY omit targets
-   to limit such disclosure. * The authorization server SHOULD log
-   access to the discovery endpoint for security monitoring
+   to limit such disclosure.
 
 5.5.  Multi-Tenant Information Disclosure
 
