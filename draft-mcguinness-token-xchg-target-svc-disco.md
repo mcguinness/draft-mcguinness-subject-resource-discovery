@@ -46,9 +46,20 @@ normative:
 informative:
   RFC6585:
   RFC6755:
+  RFC8705:
   RFC9110:
+  RFC9449:
   I-D.zehavi-oauth-rar-metadata:
   I-D.ietf-oauth-identity-chaining:
+  I-D.mcguinness-oauth-grant-catalog:
+    title: OAuth Authorization Grant Catalog
+    target: https://datatracker.ietf.org/doc/html/draft-mcguinness-oauth-grant-catalog-02
+    seriesinfo:
+      Internet-Draft: draft-mcguinness-oauth-grant-catalog-02
+    author:
+      - ins: K. McGuinness
+        name: Karl McGuinness
+    date: 2026-12-19
   I-D.oauth-identity-assertion-authz-grant:
     title: Identity Assertion JWT Authorization Grant
     target: https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06
@@ -290,6 +301,17 @@ The client uses each value unchanged. A client SHOULD request only the scopes it
 A response containing two targets indicates that each target can be requested on its own. It does not indicate that a token exchange request combining parameters from both targets will be authorized. A client that needs the access described by two targets makes a token exchange request for each.
 
 The authorization server evaluates a request for a subset of a target's scopes like any other token exchange request and might refuse it, for example when its policy requires a scope that the subset omits. When only some subsets of a target's scopes can be granted, the authorization server SHOULD return the useful grantable subsets as separate targets. The authorization server is not required to list every subset.
+
+## Sender-Constrained Tokens {#sender-constrained-tokens}
+
+A Target Service can require the issued token to be sender-constrained, for example bound to a key using DPoP {{RFC9449}} or to a client certificate using mutual TLS {{RFC8705}}. The client establishes the binding in the token exchange request, for example by including a DPoP proof ({{Section 9.11 of I-D.oauth-identity-assertion-authz-grant}} describes this for ID-JAG). A target does not describe binding requirements, so a token exchange request for a target can fail for a binding reason the client cannot see: when the target requires a binding that the client does not provide, and when the client provides a binding that the target does not permit (see, for example, {{Section 6.1.3 of I-D.mcguinness-oauth-grant-catalog}}).
+
+To avoid returning targets that fail for these reasons, the authorization server uses the client's trusted registration:
+
+* The authorization server MUST NOT return a target that requires a binding method unless the client's registration shows that the client uses that method, for example a client whose `dpop_bound_access_tokens` client metadata ({{Section 5.2 of RFC9449}}) or `tls_client_certificate_bound_access_tokens` client metadata ({{Section 3.4 of RFC8705}}) is `true`.
+* The authorization server MUST NOT return a target that it cannot issue with a binding to a client whose registration shows that the client always uses a binding method.
+
+A client whose `dpop_bound_access_tokens` client metadata is `true` sends a DPoP proof in every token request, because the authorization server rejects its token requests that lack one ({{Section 5.2 of RFC9449}}).
 
 ## Multi-Tenant Target Services {#multi-tenant-target-services}
 
