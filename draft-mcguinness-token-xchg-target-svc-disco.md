@@ -50,8 +50,10 @@ informative:
   I-D.zehavi-oauth-rar-metadata:
   I-D.ietf-oauth-identity-chaining:
   I-D.oauth-identity-assertion-authz-grant:
-    title: OAuth 2.0 Identity Assertion JWT Authorization Grant
-    target: https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/
+    title: Identity Assertion JWT Authorization Grant
+    target: https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06
+    seriesinfo:
+      Internet-Draft: draft-ietf-oauth-identity-assertion-authz-grant-06
     author:
       - ins: A. Parecki
         name: Aaron Parecki
@@ -59,7 +61,7 @@ informative:
         name: Karl McGuinness
       - ins: B. Campbell
         name: Brian Campbell
-    date: 2026
+    date: 2026-10-31
 
 --- abstract
 
@@ -83,7 +85,7 @@ This extension is especially valuable in scenarios requiring identity chaining a
 
 * Single Sign-On (SSO) to API flows, such as those enabled by the Identity Assertion Authorization Grant (ID-JAG) {{I-D.oauth-identity-assertion-authz-grant}}, where a client needs to seamlessly connect to cross-domain resources and act on behalf of the user to access APIs.
 
-* Multi-tenant Target Services that share the same authorization server and/or resource across tenants, where the tenant is identified by a claim in the issued token. In these scenarios, the resource indicator alone cannot distinguish the tenants, so discovery enables a client to learn the distinct Target Services available per tenant and to present a tenant selection to the end user.
+* Multi-tenant Target Services that share an authorization server, and possibly a resource, across tenants, where the tenant is identified by a claim in the issued token. Discovery lets a client learn which tenants are available to the subject and present a tenant selection to the end user.
 
 This specification provides the following benefits:
 
@@ -199,13 +201,10 @@ Empty and null values are not valid property values. The authorization server MU
 Each target object contains the following properties:
 
 audience
-: REQUIRED. The value the client uses, verbatim, as the `audience` parameter in a subsequent token exchange request, identifying the Target Service as defined in {{Section 2.1 of RFC8693}}. Its syntax is authorization-server-defined unless constrained by a profile of this specification; the client MUST treat it as opaque and MUST NOT assume it is a URI. If the value is a URI that does not itself provide a usable location (for example, a URN), the authorization server SHOULD also return a `resource` property that provides one. A multi-tenant Target Service returns a distinct `audience` value per tenant; see {{multi-tenant-target-services}}.
+: REQUIRED. The value the client uses, verbatim, as the `audience` parameter in a subsequent token exchange request, identifying the Target Service as defined in {{Section 2.1 of RFC8693}}. Its syntax is authorization-server-defined unless constrained by a profile of this specification; the client MUST treat it as opaque and MUST NOT assume it is a URI. If the value is a URI that does not itself provide a usable location (for example, a URN), the authorization server SHOULD also return a `resource` property that provides one. For multi-tenant Target Services, see {{multi-tenant-target-services}}.
 
 requested_token_type
 : REQUIRED. The value the client uses, verbatim, as the `requested_token_type` parameter in a subsequent token exchange request, as defined in {{Section 2.1 of RFC8693}}. The value MUST be an absolute URI. A token type identifier MAY be any URI, as permitted by {{Section 3 of RFC8693}}, when that URI identifies the requested token type or token usage profile understood by the authorization server and client. For example, `urn:ietf:params:oauth:grant-type:jwt-bearer` identifies a JWT intended to be presented as a JWT bearer authorization grant as defined by {{RFC7523}}; this specification intentionally permits the RFC 7523 grant-type URI to be used in this role, which the generic `urn:ietf:params:oauth:token-type:jwt` identifier does not convey. Each target has exactly one token type: when the authorization server can issue more than one token type for otherwise identical parameters, it returns one target for each. A client ignores a target whose token type it does not support.
-
-tenant
-: OPTIONAL. A machine-readable identifier for the tenant of a multi-tenant Target Service. The issued token represents this tenant using the claim defined by the token format and Target Service (for example, the `aud_tenant` claim when the Identity Assertion Authorization Grant {{I-D.oauth-identity-assertion-authz-grant}} is used); the specific claim name and encoding are outside the scope of this specification. This property is included only when the Target Service is multi-tenant and the authorization server knows the tenant identifier. It is descriptive: it lets the client correlate a Target Service with the tenant context of the resulting issued token, and is not used as a selector in the token exchange request (the `audience` value selects the tenant).
 
 resource
 : OPTIONAL. A single resource indicator value or an array of resource indicator values, as defined in {{Section 2 of RFC8707}}, available for this target. Each value MUST be an absolute URI and MUST NOT include a fragment component, per {{Section 2 of RFC8707}}. If present as an array, the array entries correspond to repeated `resource` parameters in the subsequent token exchange request.
@@ -218,9 +217,6 @@ authorization_details_types
 
 display_name
 : OPTIONAL. A human-readable name for the target, suitable for display to an end user (for example, in a service picker). This value is intended for presentation only: the client MUST NOT use it as a token exchange parameter or to make routing or authorization decisions, and treats it as untrusted text when displaying it. When several targets share an `audience` and `resource`, the authorization server SHOULD include `display_name` in each of them so that an end user can tell them apart.
-
-client_id
-: OPTIONAL. The OAuth 2.0 client identifier that the client uses with the Target Service when presenting the issued token (see {{multi-tenant-target-services}}). This property supports multi-tenant Target Services that require a distinct client registration for each tenant. The client is expected to possess credentials for the indicated client identifier where client authentication applies. If omitted, the client uses a client identity it determines is appropriate by other means.
 
 Extensions to this specification MAY define additional properties for the response object or for target objects. Clients MUST ignore any properties they do not understand.
 
@@ -297,15 +293,25 @@ The authorization server evaluates a request for a subset of a target's scopes l
 
 ## Multi-Tenant Target Services {#multi-tenant-target-services}
 
-A Target Service may be multi-tenant, sharing the same authorization server and/or the same resource across two or more tenants, where the tenant is identified by a claim in the issued token. For example, an authorization server `as.saas.example` may host two tenants, `dev` and `staging`, that share the resource `https://api.saas.example`. Because the resource (and authorization server) is shared, the resource indicator alone cannot distinguish the tenants.
+A Target Service may be multi-tenant: two or more tenants share the same authorization server, and possibly the same resource. The tenant is identified by a claim in the issued token whose name and encoding are defined by the token format and Target Service (for example, the `aud_tenant` claim of an Identity Assertion JWT Authorization Grant (ID-JAG) {{I-D.oauth-identity-assertion-authz-grant}}). The authorization server determines that tenant from the token exchange request and its trusted configuration. A value that the token exchange request does not carry cannot select a tenant, so the targets for different tenants differ in their Token Exchange request parameters.
 
-To support this case without changing the OAuth 2.0 Token Exchange {{RFC8693}} request contract, the authorization server represents each tenant of a multi-tenant Target Service as a separate target object with a distinct `audience` value. As described for the `audience` property, the client uses the discovered value verbatim as the `audience` parameter in the subsequent token exchange request, and the authorization server resolves it to the tenant-specific audience and tenant context in the issued token. The claim that conveys the tenant in the issued token is determined by the token format and Target Service (for example, the `aud_tenant` claim when the Identity Assertion Authorization Grant {{I-D.oauth-identity-assertion-authz-grant}} is used) and is outside the scope of this specification.
+The authorization server represents the tenants of a multi-tenant Target Service with existing parameters:
 
-When a Target Service is multi-tenant, the authorization server SHOULD include the `tenant` property so that the client can correlate the Target Service with the tenant context of the resulting issued token, and SHOULD include the `display_name` property so that a client can present a tenant picker to an end user.
+| Deployment | Representation of each tenant |
+|---|---|
+| Each tenant has its own authorization server | A distinct `audience` value |
+| Tenants share an authorization server and have tenant-specific resources | The same `audience` value with a distinct `resource` value |
+| Tenants share an authorization server and resource, and trusted context already determines the tenant | Only the targets for that tenant |
+| Tenants share an authorization server and resource, and the client selects the tenant | A distinct tenant-specific `audience` value, where the authorization server supports one; otherwise, the authorization server omits the targets that it cannot distinguish |
+{: title="Representing Tenants with Token Exchange Parameters"}
 
-If a multi-tenant Target Service requires a distinct client registration for each tenant, the authorization server MAY include the `client_id` property in each target object to indicate the client identifier the client uses with that tenant when presenting the issued token. The issued token is not necessarily presented through token exchange: depending on the Target Service, it may be an authorization grant, such as an ID-JAG {{I-D.oauth-identity-assertion-authz-grant}}, that the client redeems at the Target Service's authorization server (where this `client_id` is used for client authentication), or an access token that the client presents directly to a resource server. If a shared client registration is used across tenants, the `client_id` property is omitted.
+These representations follow the conventions of ID-JAG, where the `audience` identifies the Resource Authorization Server and, for tenant-specific resources, "the audience value remains the Resource Authorization Server identifier and the resource value distinguishes the protected resource" ({{Section 4.3 of I-D.oauth-identity-assertion-authz-grant}}). An ID-JAG authorization server may also support implementation-specific `audience` values that it resolves to a Resource Authorization Server identifier ({{Section 4.3 of I-D.oauth-identity-assertion-authz-grant}}), and it derives the `aud_tenant` claim from the requested audience and resource and its configuration ({{Section 6.4 of I-D.oauth-identity-assertion-authz-grant}}).
 
-The following is a non-normative example of a discovery response for a multi-tenant Target Service with two tenants that share the same resource:
+The authorization server SHOULD include the `display_name` property in the targets of a multi-tenant Target Service so that the client can present a tenant choice to an end user.
+
+A multi-tenant Target Service might require a distinct client registration for each tenant, in which case the client needs to know which registration to use when it presents the issued token. This specification does not define a target property for that purpose. When the issued token is an ID-JAG, its `client_id` claim identifies the client at the Resource Authorization Server and its `aud_tenant` claim identifies the tenant ({{Section 3.1 of I-D.oauth-identity-assertion-authz-grant}}); the client can read these claims from the issued ID-JAG, as it does when checking key binding ({{Section 9.11.1.1 of I-D.oauth-identity-assertion-authz-grant}}). Other deployments rely on configuration or on an extension to this specification.
+
+The following is a non-normative example of a discovery response for a multi-tenant Target Service whose Resource Authorization Server governs tenant-specific resources:
 
     HTTP/1.1 200 OK
     Content-Type: application/json
@@ -313,29 +319,25 @@ The following is a non-normative example of a discovery response for a multi-ten
     {
       "supported_targets": [
         {
-          "audience": "urn:saas:tenant:dev",
-          "tenant": "dev",
-          "resource": "https://api.saas.example",
+          "audience": "https://login.saas.example/",
+          "resource": "https://api.saas.example/dev/",
           "requested_token_type":
-            "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "urn:ietf:params:oauth:token-type:id-jag",
           "scope": "orders.read orders.write",
-          "display_name": "SaaS Example Dev",
-          "client_id": "client-dev"
+          "display_name": "SaaS Example Dev"
         },
         {
-          "audience": "urn:saas:tenant:staging",
-          "tenant": "staging",
-          "resource": "https://api.saas.example",
+          "audience": "https://login.saas.example/",
+          "resource": "https://api.saas.example/staging/",
           "requested_token_type":
-            "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "urn:ietf:params:oauth:token-type:id-jag",
           "scope": "orders.read orders.write",
-          "display_name": "SaaS Example Staging",
-          "client_id": "client-staging"
+          "display_name": "SaaS Example Staging"
         }
       ]
     }
 
-The client presents the two tenants to the end user using the `display_name` values (for example, "SaaS Example Dev" and "SaaS Example Staging"). Once the user selects a tenant, the client performs the token exchange using the corresponding `audience` value (for example, `urn:saas:tenant:dev`). When the resulting issued token is later presented at the Target Service, the client uses the corresponding `client_id`, if present and where client authentication applies.
+The client presents the two tenants to the end user using the `display_name` values (for example, "SaaS Example Dev" and "SaaS Example Staging"). Once the user selects a tenant, the client performs the token exchange with that target's `audience` and `resource` values, from which the authorization server determines the tenant of the issued token.
 
 ## Relationship to Rich Authorization Requests {#rich-authorization-requests}
 
@@ -477,7 +479,7 @@ Because each target describes parameters that are authorized together, a respons
 
 ## Multi-Tenant Information Disclosure
 
-For multi-tenant Target Services, the `tenant`, `display_name`, and `client_id` properties reveal the existence of specific tenants and, where present, the per-tenant client registration topology of the authorization server. This information could be used by an attacker to enumerate tenants or client registrations. The authorization server MUST only return target objects, including their tenant and client registration properties, that the authenticated client is authorized to discover, applying the same authorization policy enforcement and information disclosure mitigations described in this section. The authorization server SHOULD NOT include a `client_id` value that the authenticated client is not authorized to use.
+For multi-tenant Target Services, the `audience`, `resource`, and `display_name` values of targets can reveal the existence of specific tenants. This information could be used by an attacker to enumerate tenants. The authorization server MUST only return target objects that the authenticated client is authorized to discover, applying the same authorization policy enforcement and information disclosure mitigations described in this section.
 
 ## Token Confidentiality
 
@@ -494,13 +496,13 @@ The discovery endpoint returns information about authorization relationships bet
 * Which Target Services a subject is authorized to access
 * The scope of permissions available for each Target Service
 * The existence of authorization relationships
-* For multi-tenant Target Services, the specific tenants a subject is associated with or authorized to access, as conveyed by the `tenant`, `display_name`, and `client_id` properties
+* For multi-tenant Target Services, the specific tenants a subject is associated with or authorized to access, as conveyed by the `audience`, `resource`, and `display_name` values of targets
 
 To protect privacy:
 
 * The authorization server SHOULD only return information that the authenticated client is authorized to know
 * The authorization server SHOULD apply the principle of least privilege when determining which Token Exchange Targets to return
-* The authorization server SHOULD only disclose tenant-identifying properties (`tenant`, `display_name`, and `client_id`) for the tenants that both the subject and the authenticated client are authorized to access
+* The authorization server SHOULD only return targets for the tenants that both the subject and the authenticated client are authorized to access
 * The authorization server SHOULD log access to the discovery endpoint in accordance with applicable privacy regulations
 * The authorization server MAY provide mechanisms for subjects to control or limit the information returned by the discovery endpoint
 
