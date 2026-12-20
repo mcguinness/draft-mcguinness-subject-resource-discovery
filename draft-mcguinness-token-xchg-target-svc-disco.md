@@ -146,7 +146,7 @@ The endpoint URL MUST be obtained from the authorization server's metadata docum
 
 The client sends the parameters using the `application/x-www-form-urlencoded` format per Appendix B of {{RFC6749}}. Character encoding MUST be UTF-8 as specified in Appendix B of {{RFC6749}}. If a parameter is included more than once in the request, the authorization server MUST return an error response with the error code `invalid_request` as described in {{error-response}}.
 
-### Request Parameters
+### Request Parameters {#request-parameters}
 
 The following parameters are used in the request:
 
@@ -158,7 +158,7 @@ subject_token_type
 
 The client MAY include additional parameters as defined by extensions, and the authorization server MUST ignore parameters it does not understand. The parameters of the client authentication method in use (for example, `client_id`, `client_secret`, or `client_assertion` and `client_assertion_type`) are part of that method and are not treated as unknown parameters.
 
-The authorization server identifies the requesting client in order to evaluate its permissions ({{authorization-policy-enforcement}}). Client authentication MAY be required by the authorization server. The means of client authentication are defined by the authorization server and MAY include any method supported by the authorization server, including those defined in {{Section 2.3 of RFC6749}} and extensions. If client authentication is required by the authorization server but not provided in the request, the authorization server MUST return an error response with the error code `invalid_client` as described in {{error-response}}. A public client that does not authenticate MAY identify itself with the `client_id` parameter; the authorization server determines the trust it places in such an unauthenticated identifier, and MAY base its results on the subject token alone when no client identity is established.
+The authorization server identifies the requesting client in order to evaluate its permissions ({{authorization-policy-enforcement}}). The authorization server MUST require at least the client authentication that it requires for a token exchange request from the same client, and MAY require stronger client authentication for discovery. The means of client authentication are defined by the authorization server and MAY include any method supported by the authorization server, including those defined in {{Section 2.3 of RFC6749}} and extensions. If client authentication is required by the authorization server but is not provided or fails, the authorization server MUST return an error response with the error code `invalid_client` as described in {{error-response}}. A public client that does not authenticate MAY identify itself with the `client_id` parameter, but the authorization server MUST NOT return a target that it would not return without that unauthenticated `client_id` value. The authorization server MAY base its results on the subject token alone when no client identity is established.
 
 ### Subject Token Processing {#subject-token-processing}
 
@@ -181,6 +181,8 @@ The authorization server MUST process the `subject_token` parameter according to
 5. If the `subject_token` is invalid for any reason (e.g., malformed, expired, revoked, or does not match the `subject_token_type`), the authorization server MUST return an error response with the error code `invalid_request` as described in {{error-response}}.
 
 6. The authorization server MUST evaluate the `subject_token` in conjunction with the requesting client's permissions (the authenticated client, when client authentication is used) to determine which Token Exchange Targets are available for discovery. The specific authorization policy evaluation mechanism is implementation-specific and MAY be based on scopes, claims, resource-based access control, or other authorization models.
+
+7. The authorization server MUST NOT redeem, rotate, revoke, or otherwise consume the `subject_token` while processing a discovery request, so that the token remains usable for a subsequent token exchange request. For example, an authorization server that rotates refresh tokens on use does not rotate a refresh token presented to this endpoint (some token exchange profiles, such as ID-JAG {{I-D.oauth-identity-assertion-authz-grant}}, accept refresh tokens as subject tokens). If the authorization server cannot validate a subject token of the indicated type without consuming it, it MUST treat that token type as unsupported and return an error response with the error code `unsupported_token_type` as described in {{error-response}}.
 
 ### Request Example
 
@@ -482,7 +484,7 @@ The authorization server MUST validate the subject token as specified in {{subje
 
 ## Client Authentication
 
-The authorization server SHOULD require client authentication for the discovery endpoint to prevent unauthorized access to authorization information. The authorization server MUST support at least one of the client authentication methods defined in {{Section 2.3 of RFC6749}}. If client authentication is required but not provided, the authorization server MUST return an error response with the error code `invalid_client` as described in {{error-response}}.
+The authorization server SHOULD require client authentication for the discovery endpoint to prevent unauthorized access to authorization information. The authorization server MUST support at least one of the client authentication methods defined in {{Section 2.3 of RFC6749}}. The client authentication required for discovery is at least that required for token exchange, and an unauthenticated `client_id` value cannot add targets to a response (see {{request-parameters}}).
 
 ## Authorization Policy Enforcement {#authorization-policy-enforcement}
 
