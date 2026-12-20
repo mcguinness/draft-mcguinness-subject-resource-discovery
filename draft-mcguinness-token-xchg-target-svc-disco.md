@@ -94,7 +94,7 @@ This extension is especially valuable in scenarios requiring identity chaining a
 
 * Cross-boundary deployments where downstream services exist in separate administrative, organizational, or cloud domains with independently managed authorization policies. Unlike progressive token exchange, which transforms permissions within a single domain, this scenario spans distinct trust boundaries whose policies and authorized targets change dynamically, so a client must discover them at runtime rather than rely on fixed configuration.
 
-* Single Sign-On (SSO) to API flows, such as those enabled by the Identity Assertion Authorization Grant (ID-JAG) {{I-D.oauth-identity-assertion-authz-grant}}, where a client needs to seamlessly connect to cross-domain resources and act on behalf of the user to access APIs.
+* Single Sign-On (SSO) to API flows, such as those enabled by the Identity Assertion JWT Authorization Grant (ID-JAG) {{I-D.oauth-identity-assertion-authz-grant}}, where a client needs to seamlessly connect to cross-domain resources and act on behalf of the user to access APIs.
 
 * Multi-tenant Target Services that share an authorization server, and possibly a resource, across tenants, where the tenant is identified by a claim in the issued token. Discovery lets a client learn which tenants are available to the subject and present a tenant selection to the end user.
 
@@ -318,7 +318,7 @@ A client whose `dpop_bound_access_tokens` client metadata is `true` sends a DPoP
 
 ## Multi-Tenant Target Services {#multi-tenant-target-services}
 
-A Target Service may be multi-tenant: two or more tenants share the same authorization server, and possibly the same resource. The tenant is identified by a claim in the issued token whose name and encoding are defined by the token format and Target Service (for example, the `aud_tenant` claim of an Identity Assertion JWT Authorization Grant (ID-JAG) {{I-D.oauth-identity-assertion-authz-grant}}). The authorization server determines that tenant from the token exchange request and its trusted configuration. A value that the token exchange request does not carry cannot select a tenant, so the targets for different tenants differ in their Token Exchange request parameters.
+A Target Service may be multi-tenant: two or more tenants share the same authorization server, and possibly the same resource. The tenant is identified by a claim in the issued token whose name and encoding are defined by the token format and Target Service (for example, the `aud_tenant` claim of an ID-JAG {{I-D.oauth-identity-assertion-authz-grant}}). The authorization server determines that tenant from the token exchange request and its trusted configuration. A value that the token exchange request does not carry cannot select a tenant, so the targets for different tenants differ in their Token Exchange request parameters.
 
 The authorization server represents the tenants of a multi-tenant Target Service with existing parameters:
 
