@@ -63,7 +63,7 @@ informative:
 
 --- abstract
 
-This specification defines a method for OAuth 2.0 clients to discover the set of available Token Exchange Targets (such as audiences, resources, scopes, token types, and authorization details types) for a given subject token when performing OAuth 2.0 Token Exchange. The discovery endpoint accepts a subject token of any type the authorization server supports, identified by a token type URI, and returns values that are valid inputs to subsequent Token Exchange requests, supporting advanced use cases such as identity chaining and cross-domain delegation.
+This specification defines an endpoint where an OAuth 2.0 client presents a subject token to discover the Token Exchange Targets it can request through OAuth 2.0 Token Exchange. Each target identifies an audience, a requested token type, and, when applicable, resources, scopes, and eligible authorization details types, and can be requested on its own. The authorization server selects targets for the requesting client and subject and evaluates the actual request when the client performs the token exchange, supporting use cases such as identity chaining and cross-domain delegation.
 
 --- middle
 
@@ -103,7 +103,7 @@ Target Service
 : A downstream service that a client accesses using a token obtained through OAuth 2.0 Token Exchange {{RFC8693}}. A Target Service may be multi-tenant (see {{multi-tenant-target-services}}).
 
 Token Exchange Target
-: A combination of Token Exchange request parameters (an `audience`, a requested token type, and, where applicable, `resource` and `scope`) that the authorization server has authorized for a given subject token and requesting client. A target may also carry accompanying metadata, including the authorization details types eligible for use with it (`authorization_details_types`). A Token Exchange Target is returned by the discovery endpoint as an element of the `supported_targets` array; it identifies how a client may obtain a token for a Target Service and does not assert that the service is reachable or operational.
+: A combination of Token Exchange request parameters (an `audience`, a requested token type, and, where applicable, `resource` and `scope`) that the authorization server has authorized, as a unit, for a given subject token and requesting client. A target may also carry accompanying metadata, including the authorization details types eligible for use with it (`authorization_details_types`) and a display name. Each target is independent of the other targets in the same response (see {{target-selection}}). A Token Exchange Target is returned by the discovery endpoint as an element of the `supported_targets` array; it identifies how a client may obtain a token for a Target Service and does not assert that the service is reachable or operational.
 
 # Token Exchange Target Service Discovery Endpoint
 
@@ -211,24 +211,28 @@ resource
 : OPTIONAL. A single resource indicator value or an array of resource indicator values, as defined in {{Section 2 of RFC8707}}, available for this target. Each value MUST be an absolute URI and MUST NOT include a fragment component, per {{Section 2 of RFC8707}}. If present as an array, the array entries correspond to repeated `resource` parameters in the subsequent token exchange request.
 
 scope
-: OPTIONAL. A string value containing a space-delimited list of OAuth 2.0 scope values, as defined in {{Section 3.3 of RFC6749}}, that are available for this target. Each scope value MUST conform to the scope syntax defined in {{Section 3.3 of RFC6749}}. If present, the value MUST contain at least one scope value. The authorization server determines which scopes to return based on its authorization policy evaluation, which is implementation-specific. The scopes returned SHOULD be those that would be authorized in a subsequent token exchange request per {{Section 2.1 of RFC8693}}.
+: OPTIONAL. A string value containing a space-delimited list of OAuth 2.0 scope values, as defined in {{Section 3.3 of RFC6749}}, that are available for this target. Each scope value MUST conform to the scope syntax defined in {{Section 3.3 of RFC6749}}. If present, the value MUST contain at least one scope value. The value is the largest set of scopes that the authorization server offers together for this target; a client can request a subset of it (see {{target-selection}}). The authorization server determines which scopes to return based on its authorization policy evaluation, which is implementation-specific.
 
 authorization_details_types
 : OPTIONAL. An array of strings, each a Rich Authorization Requests (RAR) {{RFC9396}} `authorization_details` type identifier that is eligible for use with this target in a subsequent token exchange. The `authorization_details` request parameter {{RFC9396}} may be used in a token exchange request in addition to, or instead of, `scope`. Each identifier corresponds to an authorization details type supported by the authorization server; this specification does not define those types or their schemas. The schema and examples for a type are obtained from the authorization server's Authorization Details Types Metadata endpoint {{I-D.zehavi-oauth-rar-metadata}}, if published (see {{rich-authorization-requests}}). Listing a type indicates only that the type is available for this target; it does not authorize every schema-valid `authorization_details` object of that type, nor any particular combination of objects. The authorization server evaluates the specific `authorization_details` content (which may include fields such as actions, locations, accounts, or amounts) when the token exchange is performed. The fields permitted or required in an `authorization_details` object are governed by the type definition and its schema per {{RFC9396}}; the target's `resource` and `audience` do not remove or substitute for any field the type requires (for example, `locations`). If omitted, this specification makes no assertion about which authorization details types are available for the target.
 
 display_name
-: OPTIONAL. A human-readable name for the Target Service, suitable for display to an end user (for example, in a service picker). This value is intended for presentation only and MUST NOT be used as a token exchange parameter.
+: OPTIONAL. A human-readable name for the target, suitable for display to an end user (for example, in a service picker). This value is intended for presentation only: the client MUST NOT use it as a token exchange parameter or to make routing or authorization decisions, and treats it as untrusted text when displaying it. When several targets share an `audience` and `resource`, the authorization server SHOULD include `display_name` in each of them so that an end user can tell them apart.
 
 client_id
 : OPTIONAL. The OAuth 2.0 client identifier that the client uses with the Target Service when presenting the issued token (see {{multi-tenant-target-services}}). This property supports multi-tenant Target Services that require a distinct client registration for each tenant. The client is expected to possess credentials for the indicated client identifier where client authentication applies. If omitted, the client uses a client identity it determines is appropriate by other means.
 
 Extensions to this specification MAY define additional properties for the response object or for target objects. Clients MUST ignore any properties they do not understand.
 
-A target is identified by its `audience` together with its `resource` set (the complete set of `resource` values, or their absence). This key MUST be unique within the `supported_targets` array: no two targets may share both the same `audience` and the same `resource` set (when comparing sets, element order does not matter, but the membership must match). Multiple targets with the same `audience` MAY therefore be returned only when they differ in their `resource` set. Because each key appears at most once, a target's `scope` is the aggregate set of scopes authorized for that key, rather than one of several alternative scope bundles. A multi-tenant Target Service is represented as one target per tenant, each with a distinct `audience` (see {{multi-tenant-target-services}}), so the `audience` distinguishes the tenants.
+Each target is independent, and multiple targets MAY have the same `audience` and `resource`. Two targets in the same `supported_targets` array MUST differ in at least one of `audience`, `requested_token_type`, `resource`, `scope`, or `authorization_details_types`, comparing the values of `resource`, `scope`, and `authorization_details_types` as sets (a single `resource` string is a set of one value). The authorization server MUST NOT return a target whose parameters it would not authorize together in a single token exchange request; in particular, it MUST NOT merge into one target scopes or resources that it authorizes only in separate requests. The order of targets in the array has no significance.
+
+A client MUST ignore a target object that lacks a REQUIRED property or contains an invalid value, and MAY use the remaining targets. A response whose `supported_targets` property is missing or is not an array is invalid.
 
 If no Token Exchange Targets are available for the given subject token and client, the authorization server returns a JSON object with an empty `supported_targets` array: `{"supported_targets": []}`.
 
-Discovery results reflect authorization at the time of the request and are not a guarantee. The authorization server re-evaluates authorization when the subsequent token exchange is performed, and that exchange might still fail (for example, if policy changed, the subject token expired, or the target became unavailable in the interim). A client MUST handle errors from the token exchange request {{RFC8693}} rather than assuming a discovered target will succeed.
+The authorization server MAY omit targets, for example to limit disclosure (see {{information-disclosure}}) or to return only the choices that are useful to the client. The absence of a combination of parameters from the response does not mean that a token exchange request for it will fail.
+
+Discovery results reflect authorization at the time of the request and are not a guarantee. The authorization server evaluates each token exchange request on its own, without regard to any earlier discovery response. Discovery creates no reservation or other state that a token exchange request refers to, and a client can make a token exchange request without first calling this endpoint. A token exchange request for a discovered target might still fail (for example, if policy changed, the subject token expired, or the target became unavailable in the interim). A client MUST handle errors from the token exchange request {{RFC8693}} rather than assuming a discovered target will succeed.
 
 ### Response Example
 
@@ -248,7 +252,16 @@ The following is an example of a successful discovery response:
           "requested_token_type":
             "urn:ietf:params:oauth:token-type:access_token",
           "scope": "orders.read inventory.read",
-          "authorization_details_types": ["order_management"]
+          "authorization_details_types": ["order_management"],
+          "display_name": "Read orders and inventory"
+        },
+        {
+          "audience": "https://api.example.com",
+          "resource": "https://api.example.com/orders",
+          "requested_token_type":
+            "urn:ietf:params:oauth:token-type:access_token",
+          "scope": "orders.write",
+          "display_name": "Update orders"
         },
         {
           "audience": "https://billing.provider.example",
@@ -264,6 +277,23 @@ The following is an example of a successful discovery response:
         }
       ]
     }
+
+The first two targets share an audience. A client that needs to read inventory and update orders makes two token exchange requests, one for each target; the response does not indicate that a single request combining `orders.write` with `inventory.read` would be authorized.
+
+## Using Discovered Targets {#target-selection}
+
+To construct a token exchange request {{RFC8693}} from a discovery response, a client selects one target and sends:
+
+* the target's `audience` value as the `audience` parameter;
+* the target's `requested_token_type` value as the `requested_token_type` parameter;
+* each of the target's `resource` values, if any, as a `resource` parameter; and
+* the target's `scope` value, or a non-empty subset of its scope values, as the `scope` parameter, or no `scope` parameter if the target has none.
+
+The client uses each value unchanged. A client SHOULD request only the scopes it needs. If the target lists `authorization_details_types`, the client can also send an `authorization_details` parameter containing objects of those types (see {{rich-authorization-requests}}).
+
+A response containing two targets indicates that each target can be requested on its own. It does not indicate that a token exchange request combining parameters from both targets will be authorized. A client that needs the access described by two targets makes a token exchange request for each.
+
+The authorization server evaluates a request for a subset of a target's scopes like any other token exchange request and might refuse it, for example when its policy requires a scope that the subset omits. When only some subsets of a target's scopes can be granted, the authorization server SHOULD return the useful grantable subsets as separate targets. The authorization server is not required to list every subset.
 
 ## Multi-Tenant Target Services {#multi-tenant-target-services}
 
@@ -385,7 +415,7 @@ From this response, the client learns that it may request a token exchange for t
 
 ## Step 2: Perform Token Exchange
 
-The client now performs a token exchange with Domain A's token endpoint, requesting a JWT for Domain B using the values discovered in the previous steps.
+The client now performs a token exchange with Domain A's token endpoint, requesting a JWT for Domain B using the values of the discovered target (see {{target-selection}}).
 
 ### Token Exchange Request
 
@@ -441,6 +471,8 @@ The discovery endpoint reveals information about which Target Services are avail
 * The authorization server SHOULD require client authentication
 * The authorization server SHOULD apply rate limiting to prevent enumeration attacks
 * The authorization server MAY return different results based on the authenticated client to limit information disclosure
+
+Because each target describes parameters that are authorized together, a response can reveal finer-grained policy than a merged list of scopes would. For example, a read target without a matching write target can reveal that a claim needed for write access is not available for the subject. The authorization server MAY omit targets to limit such disclosure.
 * The authorization server SHOULD log access to the discovery endpoint for security monitoring
 
 ## Multi-Tenant Information Disclosure
