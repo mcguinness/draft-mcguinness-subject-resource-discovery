@@ -103,7 +103,7 @@ Target Service
 : A downstream service that a client accesses using a token obtained through OAuth 2.0 Token Exchange {{RFC8693}}. A Target Service may be multi-tenant (see {{multi-tenant-target-services}}).
 
 Token Exchange Target
-: A combination of Token Exchange request parameters (an `audience` and, where applicable, `resource`, `scope`, and requested token type(s)) that the authorization server has authorized for a given subject token and requesting client. A target may also carry accompanying metadata, including the authorization details types eligible for use with it (`authorization_details_types`). A Token Exchange Target is returned by the discovery endpoint as an element of the `supported_targets` array; it identifies how a client may obtain a token for a Target Service and does not assert that the service is reachable or operational.
+: A combination of Token Exchange request parameters (an `audience`, a requested token type, and, where applicable, `resource` and `scope`) that the authorization server has authorized for a given subject token and requesting client. A target may also carry accompanying metadata, including the authorization details types eligible for use with it (`authorization_details_types`). A Token Exchange Target is returned by the discovery endpoint as an element of the `supported_targets` array; it identifies how a client may obtain a token for a Target Service and does not assert that the service is reachable or operational.
 
 # Token Exchange Target Service Discovery Endpoint
 
@@ -201,6 +201,9 @@ Each target object contains the following properties:
 audience
 : REQUIRED. The value the client uses, verbatim, as the `audience` parameter in a subsequent token exchange request, identifying the Target Service as defined in {{Section 2.1 of RFC8693}}. Its syntax is authorization-server-defined unless constrained by a profile of this specification; the client MUST treat it as opaque and MUST NOT assume it is a URI. If the value is a URI that does not itself provide a usable location (for example, a URN), the authorization server SHOULD also return a `resource` property that provides one. A multi-tenant Target Service returns a distinct `audience` value per tenant; see {{multi-tenant-target-services}}.
 
+requested_token_type
+: REQUIRED. The value the client uses, verbatim, as the `requested_token_type` parameter in a subsequent token exchange request, as defined in {{Section 2.1 of RFC8693}}. The value MUST be an absolute URI. A token type identifier MAY be any URI, as permitted by {{Section 3 of RFC8693}}, when that URI identifies the requested token type or token usage profile understood by the authorization server and client. For example, `urn:ietf:params:oauth:grant-type:jwt-bearer` identifies a JWT intended to be presented as a JWT bearer authorization grant as defined by {{RFC7523}}; this specification intentionally permits the RFC 7523 grant-type URI to be used in this role, which the generic `urn:ietf:params:oauth:token-type:jwt` identifier does not convey. Each target has exactly one token type: when the authorization server can issue more than one token type for otherwise identical parameters, it returns one target for each. A client ignores a target whose token type it does not support.
+
 tenant
 : OPTIONAL. A machine-readable identifier for the tenant of a multi-tenant Target Service. The issued token represents this tenant using the claim defined by the token format and Target Service (for example, the `aud_tenant` claim when the Identity Assertion Authorization Grant {{I-D.oauth-identity-assertion-authz-grant}} is used); the specific claim name and encoding are outside the scope of this specification. This property is included only when the Target Service is multi-tenant and the authorization server knows the tenant identifier. It is descriptive: it lets the client correlate a Target Service with the tenant context of the resulting issued token, and is not used as a selector in the token exchange request (the `audience` value selects the tenant).
 
@@ -212,9 +215,6 @@ scope
 
 authorization_details_types
 : OPTIONAL. An array of strings, each a Rich Authorization Requests (RAR) {{RFC9396}} `authorization_details` type identifier that is eligible for use with this target in a subsequent token exchange. The `authorization_details` request parameter {{RFC9396}} may be used in a token exchange request in addition to, or instead of, `scope`. Each identifier corresponds to an authorization details type supported by the authorization server; this specification does not define those types or their schemas. The schema and examples for a type are obtained from the authorization server's Authorization Details Types Metadata endpoint {{I-D.zehavi-oauth-rar-metadata}}, if published (see {{rich-authorization-requests}}). Listing a type indicates only that the type is available for this target; it does not authorize every schema-valid `authorization_details` object of that type, nor any particular combination of objects. The authorization server evaluates the specific `authorization_details` content (which may include fields such as actions, locations, accounts, or amounts) when the token exchange is performed. The fields permitted or required in an `authorization_details` object are governed by the type definition and its schema per {{RFC9396}}; the target's `resource` and `audience` do not remove or substitute for any field the type requires (for example, `locations`). If omitted, this specification makes no assertion about which authorization details types are available for the target.
-
-supported_token_types
-: OPTIONAL. An array of strings indicating the token types that may be requested for this target in a subsequent token exchange operation. Each string MUST be a valid absolute URI. A token type identifier MAY be any URI, as permitted by {{Section 3 of RFC8693}}, when that URI identifies the requested token type or token usage profile understood by the authorization server and client. For example, `urn:ietf:params:oauth:grant-type:jwt-bearer` identifies a JWT intended to be presented as a JWT bearer authorization grant as defined by {{RFC7523}}; this specification intentionally permits the RFC 7523 grant-type URI to be used in this role, which the generic `urn:ietf:params:oauth:token-type:jwt` identifier does not convey. If omitted, the client may use any token type supported by the authorization server.
 
 display_name
 : OPTIONAL. A human-readable name for the Target Service, suitable for display to an end user (for example, in a service picker). This value is intended for presentation only and MUST NOT be used as a token exchange parameter.
@@ -245,25 +245,22 @@ The following is an example of a successful discovery response:
             "https://api.example.com/orders",
             "https://api.example.com/inventory"
           ],
+          "requested_token_type":
+            "urn:ietf:params:oauth:token-type:access_token",
           "scope": "orders.read inventory.read",
-          "authorization_details_types": ["order_management"],
-          "supported_token_types": [
-            "urn:ietf:params:oauth:token-type:access_token"
-          ]
+          "authorization_details_types": ["order_management"]
         },
         {
           "audience": "https://billing.provider.example",
-          "scope": "customer.read customer.write",
-          "supported_token_types": [
-            "urn:ietf:params:oauth:grant-type:jwt-bearer"
-          ]
+          "requested_token_type":
+            "urn:ietf:params:oauth:grant-type:jwt-bearer",
+          "scope": "customer.read customer.write"
         },
         {
           "audience": "https://backend-audit-service.example.com",
-          "scope": "audit.read audit.write",
-          "supported_token_types": [
-            "urn:ietf:params:oauth:token-type:access_token"
-          ]
+          "requested_token_type":
+            "urn:ietf:params:oauth:token-type:access_token",
+          "scope": "audit.read audit.write"
         }
       ]
     }
@@ -289,10 +286,9 @@ The following is a non-normative example of a discovery response for a multi-ten
           "audience": "urn:saas:tenant:dev",
           "tenant": "dev",
           "resource": "https://api.saas.example",
+          "requested_token_type":
+            "urn:ietf:params:oauth:grant-type:jwt-bearer",
           "scope": "orders.read orders.write",
-          "supported_token_types": [
-            "urn:ietf:params:oauth:grant-type:jwt-bearer"
-          ],
           "display_name": "SaaS Example Dev",
           "client_id": "client-dev"
         },
@@ -300,10 +296,9 @@ The following is a non-normative example of a discovery response for a multi-ten
           "audience": "urn:saas:tenant:staging",
           "tenant": "staging",
           "resource": "https://api.saas.example",
+          "requested_token_type":
+            "urn:ietf:params:oauth:grant-type:jwt-bearer",
           "scope": "orders.read orders.write",
-          "supported_token_types": [
-            "urn:ietf:params:oauth:grant-type:jwt-bearer"
-          ],
           "display_name": "SaaS Example Staging",
           "client_id": "client-staging"
         }
@@ -379,21 +374,16 @@ The client begins with a subject access token issued by Domain A and calls the t
             "https://api.domainB.example/orders",
             "https://api.domainB.example/inventory"
           ],
-          "scope": "orders.read inventory.read",
-          "supported_token_types": [
-            "urn:ietf:params:oauth:grant-type:jwt-bearer"
-          ]
+          "requested_token_type":
+            "urn:ietf:params:oauth:grant-type:jwt-bearer",
+          "scope": "orders.read inventory.read"
         }
       ]
     }
 
-From this response, the client learns that it may request a token exchange for the audience `https://api.domainB.example` with the resources `https://api.domainB.example/orders` and `https://api.domainB.example/inventory` and the scopes `orders.read` and `inventory.read`. The `supported_token_types` value tells the client that, in the subsequent token exchange, it may request a JWT to be presented to the Target Service as a `jwt-bearer` authorization grant {{RFC7523}}.
+From this response, the client learns that it may request a token exchange for the audience `https://api.domainB.example` with the resources `https://api.domainB.example/orders` and `https://api.domainB.example/inventory` and the scopes `orders.read` and `inventory.read`. The `requested_token_type` value tells the client to request a JWT to be presented to the Target Service as a `jwt-bearer` authorization grant {{RFC7523}}.
 
-## Step 2: Determine Token Types (Optional)
-
-The discovery response's `supported_token_types` property indicates the token types the client may request for the target. In this example it listed `urn:ietf:params:oauth:grant-type:jwt-bearer`, so the client proceeds directly to the token exchange. When a discovery response omits `supported_token_types`, the client determines the requestable token types from the Target Service's documentation or other out-of-band configuration.
-
-## Step 3: Perform Token Exchange
+## Step 2: Perform Token Exchange
 
 The client now performs a token exchange with Domain A's token endpoint, requesting a JWT for Domain B using the values discovered in the previous steps.
 
