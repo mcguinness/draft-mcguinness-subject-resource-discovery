@@ -6,7 +6,7 @@ category:  "std"
 workgroup: "Web Authorization Protocol"
 area: "Security"
 ipr: "trust200902"
-date: 2026-07-25
+date: 2026-12-20
 keyword:
   - "OAuth 2.0"
   - "Token Exchange"
@@ -596,6 +596,16 @@ The authors would like to thank the following individuals who contributed ideas,
 -03
 
 * Added optional discovery of Rich Authorization Requests (RFC 9396) authorization details: the optional `authorization_details_types` target property, which lists the authorization details types eligible for a target (listing a type does not authorize a specific `authorization_details` object), and a Relationship to Rich Authorization Requests section that aligns this endpoint (dynamic, per-subject) with the Authorization Details Types Metadata endpoint (static, authorization-server-wide) of draft-zehavi-oauth-rar-metadata. RFC 9396 is referenced normatively.
+* Made Token Exchange Targets independent: removed the rule that the `(audience, resource set)` pair is unique and that `scope` aggregates the scopes authorized for it. Targets may share an audience and resource but must differ in a target-defining property, and must not merge permissions that are authorized only separately. Added a Using Discovered Targets section: the client uses one target's values, may request a subset of its scopes, and cannot infer that parameters of different targets can be combined.
+* Replaced the optional `supported_token_types` array with the REQUIRED `requested_token_type` string; a target that offers several token types becomes several targets.
+* Removed the `tenant` and `client_id` properties. Multi-tenant Target Services are represented with `audience` and `resource` values, aligned with Section 4.3 of ID-JAG, instead of always requiring a distinct `audience` per tenant.
+* Added a Sender-Constrained Tokens section: a target is returned only when the client's registered binding behavior fits the target's binding requirements.
+* Required at least the client authentication that applies to token exchange; an unauthenticated `client_id` can no longer add targets to a response.
+* Required that discovery not consume the subject token.
+* Required `Cache-Control: no-store` on every response, removing the private caching option; added HTTP 503 for incomplete policy evaluation and a table of error conditions.
+* Added an informative Relationship to the Authorization Grant Catalog section.
+* Renamed the metadata parameter to `token_exchange_targets_endpoint`.
+* Pinned the ID-JAG reference to draft -06; added informative references to RFC 8705, RFC 9449, and the Authorization Grant Catalog.
 
 -02
 
