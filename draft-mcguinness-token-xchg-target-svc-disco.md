@@ -203,7 +203,7 @@ The following is an example of a discovery request:
 
 The authorization server validates the request and returns a response with the discovery results. The `Content-Type` header of the response MUST be set to `application/json`.
 
-Because the response contains sensitive, per-subject and per-client authorization information, the authorization server SHOULD set `Cache-Control: no-store` by default. A deployment that accepts the associated risk MAY instead permit bounded private caching; in that case the cache directives MUST mark the response as private (for example, `Cache-Control: private`) and shared caches MUST NOT store it. The authorization server MAY include cache validators (such as `ETag` or `Last-Modified` headers) to enable conditional requests by the client, as specified in {{RFC9111}}.
+Because the response contains sensitive, per-subject and per-client authorization information, the authorization server MUST include a `Cache-Control` header field with the `no-store` directive ({{Section 5.2.2.5 of RFC9111}}) in every response from this endpoint, including error responses.
 
 ### Successful Response
 
@@ -249,6 +249,7 @@ The following is an example of a successful discovery response:
 
     HTTP/1.1 200 OK
     Content-Type: application/json
+    Cache-Control: no-store
 
     {
       "supported_targets": [
@@ -339,6 +340,7 @@ The following is a non-normative example of a discovery response for a multi-ten
 
     HTTP/1.1 200 OK
     Content-Type: application/json
+    Cache-Control: no-store
 
     {
       "supported_targets": [
@@ -385,12 +387,27 @@ The HTTP status code is determined as specified in {{Section 5.2 of RFC6749}}. I
 
 When the authorization server rate-limits a client (see {{information-disclosure}}), it MAY respond with HTTP 429 (Too Many Requests) {{RFC6585}} and SHOULD include a `Retry-After` header field {{RFC9110}}.
 
+If the authorization server cannot complete its policy evaluation because of a temporary condition, it MUST NOT return a successful response; it responds with HTTP 503 (Service Unavailable) {{RFC9110}} and MAY include a `Retry-After` header field. An empty `supported_targets` array therefore means that the evaluation completed and no targets are available.
+
+The following table summarizes the error conditions of this endpoint:
+
+| Condition | HTTP Status | Error Code |
+|---|---|---|
+| A required parameter is missing, empty, or repeated, or `subject_token_type` is not a valid URI | 400 | `invalid_request` |
+| The subject token is invalid | 400 | `invalid_request` |
+| The subject token type is not supported for discovery | 400 | `unsupported_token_type` |
+| Required client authentication is missing or failed | 401 or 400 | `invalid_client` |
+| The client exceeded a rate limit | 429 | none |
+| Policy evaluation could not be completed | 503 | none |
+{: title="Discovery Error Conditions"}
+
 ### Error Response Example
 
 The following is an example of an error response:
 
     HTTP/1.1 400 Bad Request
     Content-Type: application/json
+    Cache-Control: no-store
 
     {
       "error": "invalid_request",
@@ -421,6 +438,7 @@ The client begins with a subject access token issued by Domain A and calls the t
 
     HTTP/1.1 200 OK
     Content-Type: application/json
+    Cache-Control: no-store
 
     {
       "supported_targets": [
@@ -465,6 +483,7 @@ The client now performs a token exchange with Domain A's token endpoint, request
 
     HTTP/1.1 200 OK
     Content-Type: application/json
+    Cache-Control: no-store
 
     {
       "access_token": "eyJraWQiOi...DOMAINB.JWT...",
