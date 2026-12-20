@@ -1,0 +1,2363 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>OAuth 2.0 Token Exchange Target Service Discovery</title>
+<meta content="Karl McGuinness" name="author">
+<meta content="Aaron Parecki" name="author">
+<meta content="
+       This specification defines an endpoint where an OAuth 2.0 client presents a subject token to discover the Token Exchange Targets it can request through OAuth 2.0 Token Exchange. Each target identifies an audience, a requested token type, and, when applicable, resources, scopes, and eligible authorization details types, and can be requested on its own. The authorization server selects targets for the requesting client and subject and evaluates the actual request when the client performs the token exchange, supporting use cases such as identity chaining and cross-domain delegation. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="OAuth 2.0" name="keyword">
+<meta content="Token Exchange" name="keyword">
+<meta content="Identity Chaining" name="keyword">
+<meta content="Resource Indicators" name="keyword">
+<meta content="Cross-Domain" name="keyword">
+<meta content="Authorization" name="keyword">
+<meta content="draft-mcguinness-token-xchg-target-svc-disco-latest" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
+-->
+<link href="draft-mcguinness-token-xchg-target-svc-disco.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Lora SemiBold'), local('Lora-SemiBold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-semibold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+  --background-color: #fff;
+  --text-color: #222;
+  --title-color: #191919;
+  --link-color: #2a6496;
+  --highlight-color: #f9f9f9;
+  --line-color: #eee;
+  --pilcrow-weak: #ddd;
+  --pilcrow-strong: #bbb;
+  --small-font-size: 14.5px;
+  --font-mono: 'Oxygen Mono', monospace;
+  --font-title: "Sofia Sans Semi Condensed", sans-serif;
+  scrollbar-color: #bbb #eee;
+}
+body {
+  max-width: 600px;
+  margin: 75px auto;
+  padding: 0 5px;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  font: 16px/22px "Lora", serif;
+  scroll-behavior: smooth;
+}
+
+.ears {
+  display: none;
+}
+
+/* headings */
+section {
+  clear: both;
+}
+.section-number {
+  padding-right: 0.5em;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-title);
+  font-weight: 680;
+  margin: 0.8em 0 0.3em;
+  font-size-adjust: 0.5;
+  color: var(--title-color);
+}
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
+}
+
+h1, h2, h3 {
+  font-size: 22px;
+  line-height: 27px;
+}
+h4, h5, h6 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* general structure */
+.author {
+  padding-bottom: 0.3em;
+  vertical-align: top;
+}
+#abstract+p {
+  font-size: 18px;
+  line-height: 24px;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
+}
+
+p {
+  padding: 0;
+  margin: 0.5em 0;
+  text-align: left;
+}
+div {
+  margin: 0;
+}
+.alignRight {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
+}
+svg {
+  display: block;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
+}
+.alignCenter {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 0.5em 2em;
+  & :is(ol, ul) {
+    margin-left: 1em;
+  }
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+  & li {
+    margin-top: 0.5em;
+  }
+}
+:is(ul, ol).compact, .ulCompact, .olCompact {
+  margin: 0 0 0 2em;
+  & li {
+    margin: 0;
+    & :first-child { margin-top: 0; }
+    & :last-child { margin-bottom: 0; }
+  }
+}
+
+/* definition lists */
+dl {
+  clear: left;
+  --indent: 3ch;
+  /* --indent: attr(indent ch); not supported in any browser, but we can dream */
+  &.olPercent {
+    --indent: 5ch;
+    & > dt {
+      min-width: calc(var(--indent) - 2ch);
+      float: none;
+    }
+  }
+
+  dl > dd > & {
+    margin-top: 0.5em;
+    margin-bottom: 0;
+  }
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
+}
+:is(dl.compact, .dlCompact) > dd {
+  margin-bottom: 0;
+  & > :is(:first-child, .break:first-child + *) {
+    margin-top: 0;
+  }
+  & > :is(:last-child) {
+    margin-bottom: 0;
+  }
+}
+:is(dd, span).break {
+  display: none;
+}
+
+/* links */
+a {
+  text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
+}
+.iref + a[href].internal {
+  color: var(--text-color);
+}
+a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
+  white-space: nowrap;
+}
+
+/* Figures */
+tt, code, pre {
+  background-color: var(--highlight-color);
+  font: 14px/22px var(--font-mono);
+}
+tt, code {
+  /* changing the font for inline elements leads to different ascender
+     and descender heights; as we want to retain baseline alignment,
+     remove leading to avoid altering the final height of lines
+     note: this fails if these blocks take an entire line,
+     a different solution would be great */
+  line-height: 0;
+}
+:is(h1, h2, h3, h4, h5, h6) :is(tt, code) {
+  font-size: 84%;
+}
+pre {
+  border: 1px solid var(--line-color);
+  font-size: 13.5px;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  margin: 5px;
+  padding: 5px;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0.5em 0;
+  padding: 0;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
+}
+figcaption, caption {
+  font-style: italic;
+  margin: 0.5em 1.5em;
+  text-align: left;
+  caption-side: bottom;
+}
+@media screen {
+  /* Auto-collapse boilerplate. */
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
+  }
+  pre, svg {
+    display: inline-block;
+    /* In the horizontal direction, sometimes people make over-sized figures.
+       Scrollbars for those is therefore necessary: auto adds them as necessary..
+       In the vertical direction, the line-height can combine with the font
+       asender/descender height to produce scrollbars: hidden avoids that. */
+    overflow: auto hidden;
+  }
+  pre {
+    max-width: 100%;
+    width: calc(100% - 22px - 1em);
+  }
+  svg {
+    max-width: calc(100% - 22px - 1em);
+  }
+  figure pre {
+    display: block;
+    width: calc(100% - 25px);
+  }
+  :is(pre, svg) + .pilcrow {
+    display: inline-block;
+    vertical-align: text-bottom;
+    padding-bottom: 8px;
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 0 2em;
+  font-style: italic;
+}
+blockquote {
+  margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+
+/* tables */
+table {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
+}
+
+thead, tbody {
+  border: 1px solid var(--line-color);
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 5px 10px;
+}
+th {
+  background-color: var(--line-color);
+}
+:is(tr:nth-child(2n), thead+tbody > tr:nth-child(2n+1)) > td {
+  background-color: var(--background-color);
+}
+:is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
+  background-color: var(--highlight-color);
+}
+
+/* pilcrow */
+a.pilcrow {
+  margin-left: 3px;
+  opacity: 0.2;
+  user-select: none;
+  &[href] {
+    color: var(--pilcrow-weak);
+    &:hover { text-decoration: none; }
+  }
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid var(--line-color);
+}
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: 600;
+  font-size: var(--small-font-size);
+}
+.role {
+  font-variant: all-small-caps;
+}
+sub, sup {
+  line-height: 1;
+  font-size: 80%;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: var(--small-font-size);
+  line-height: 18px;
+  --identifier-width: 15ch;
+  & dt {
+    width: var(--identifier-width);
+    min-width: var(--identifier-width);
+    clear: left;
+    float: left;
+    text-align: right;
+    margin-right: 1ch;
+  }
+  & dd {
+    margin: 0;
+    margin-left: calc(1em + var(--identifier-width)) !important;
+    min-width: 5em;
+  }
+  & .authors {
+    & .author {
+      display: inline-block;
+      margin-right: 1.5em;
+    }
+    & .org {
+      font-style: italic;
+    }
+  }
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #999;
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+  & .prepared {
+    float: right;
+  }
+}
+
+/* table of contents */
+#toc {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+
+  & nav {
+    & ul {
+      margin: 0 0.5em 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    & li {
+      line-height: 1.3em;
+      margin: 2px 0;
+      padding-left: 1.2em;
+      text-indent: -1.2em;
+    }
+  }
+  & a.xref {
+    white-space: normal;
+  }
+}
+
+.references {
+  & > dt {
+    text-align: right;
+    font-weight: bold;
+    min-width: 10ch;
+    margin-right: 1.5ch;
+    &:target::before {
+      content: "⇒";
+      margin: 0 10px 0 -25px;
+    }
+  }
+  & > dd {
+    margin-left: 12ch !important;
+    overflow: visible;
+    & .refInstance {
+      margin-bottom: 0.8em;
+    }
+    & .ascii {
+      margin-bottom: 0.25em;
+    }
+  }
+}
+
+#rfc\.index\.index + ul {
+  margin-left: 0;
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  max-width: 20em;
+  margin: 1em auto 1em 0;
+
+  & .nameRole {
+    font-weight: 700;
+    margin-left: 0;
+  }
+  & .label {
+    margin: 0.5em 0;
+  }
+  & .type {
+    display: none;
+  }
+  & .alternative-contact {
+    margin: 0.5em 0 0.25em 0;
+  }
+  & .non-ascii {
+    margin: 0 0 0 2em;
+  }
+  & div.left {
+    text-align: left;
+  }
+  & div.right {
+    text-align: right;
+  }
+}
+
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+@media (min-width: 500px) {
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
+  }
+}
+
+/* Comments */
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
+}
+.cref {
+  background-color: rgba(249, 232, 105, 0.3);
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+
+@media screen {
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
+      }
+    }
+    & a.toplink {
+      float: right;
+    }
+  }
+}
+@media not screen {
+  #toc a.toplink {
+    display: none;
+  }
+}
+
+
+/* TOC layout for smaller screens */
+@media screen and (max-width: 929px) {
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 1px 0 0 0;
+    margin: 0;
+    border-bottom: 1px solid #ccc;
+    opacity: 0.6;
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
+    }
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
+  }
+}
+
+/* TOC layout for wide screens */
+@media screen and (min-width: 930px) {
+  body {
+    padding-right: 360px;
+    padding-right: calc(min(180px + 20%, 500px));
+  }
+  #toc {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    right: calc(50vw - 480px);
+    width: 312px;
+    margin: 0;
+    padding: 0;
+    z-index: 1;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc {
+    page-break-before: always;
+    border-top: none;
+    padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
+  }
+  figure, pre, .vcard {
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  :is(h2, h3, h4, h5, h6)+*, dd {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+}
+
+/* Dark mode. */
+@media (prefers-color-scheme: dark) {
+:root {
+  --background-color: #121212;
+  --text-color: #f0f0f0;
+  --title-color: #fff;
+  --link-color: #4da4f0;
+  --highlight-color: #282828;
+  --line-color: #444;
+  --pilcrow-weak: #444;
+  --pilcrow-strong: #666;
+  scrollbar-color: #777 #333;
+}
+}
+
+/* SVG Trick: a prefix match works because only black and white are allowed */
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
+}
+</style>
+
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">Token Exchange Target Service Discovery</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">McGuinness &amp; Parecki</td>
+<td class="center">Expires 23 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Web Authorization Protocol</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-mcguinness-token-xchg-target-svc-disco-latest</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-20" class="published">20 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-23">23 June 2027</time></dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">K. McGuinness</div>
+<div class="org">Independent</div>
+</div>
+<div class="author">
+      <div class="author-name">A. Parecki</div>
+<div class="org">Okta</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">OAuth 2.0 Token Exchange Target Service Discovery</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This specification defines an endpoint where an OAuth 2.0 client presents a subject token to discover the Token Exchange Targets it can request through OAuth 2.0 Token Exchange. Each target identifies an audience, a requested token type, and, when applicable, resources, scopes, and eligible authorization details types, and can be requested on its own. The authorization server selects targets for the requesting client and subject and evaluates the actual request when the client performs the token exchange, supporting use cases such as identity chaining and cross-domain delegation.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<section class="note rfcEditorRemove" id="section-note.1">
+      <h2 id="name-about-this-document">
+<a href="#name-about-this-document" class="section-name selfRef">About This Document</a>
+      </h2>
+<p id="section-note.1-1">This note is to be removed before publishing as an RFC.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
+<p id="section-note.1-2">
+        The latest revision of this draft can be found at <span><a href="https://mcguinness.github.io/draft-mcguinness-token-xchg-target-svc-disco/draft-mcguinness-token-xchg-target-svc-disco.html">https://mcguinness.github.io/draft-mcguinness-token-xchg-target-svc-disco/draft-mcguinness-token-xchg-target-svc-disco.html</a></span>.
+        Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-mcguinness-token-xchg-target-svc-disco/">https://datatracker.ietf.org/doc/draft-mcguinness-token-xchg-target-svc-disco/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
+<p id="section-note.1-3">
+        Discussion of this document takes place on the
+        Web Authorization Protocol Working Group mailing list (<span><a href="mailto:oauth@ietf.org">mailto:oauth@ietf.org</a></span>),
+        which is archived at <span><a href="https://mailarchive.ietf.org/arch/browse/oauth/">https://mailarchive.ietf.org/arch/browse/oauth/</a></span>.
+        Subscribe at <span><a href="https://www.ietf.org/mailman/listinfo/oauth/">https://www.ietf.org/mailman/listinfo/oauth/</a></span>.<a href="#section-note.1-3" class="pilcrow">¶</a></p>
+<p id="section-note.1-4">Source for this draft and an issue tracker can be found at
+        <span><a href="https://github.com/mcguinness/draft-mcguinness-token-xchg-target-svc-disco">https://github.com/mcguinness/draft-mcguinness-token-xchg-target-svc-disco</a></span>.<a href="#section-note.1-4" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 23 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-token-exchange-target-servi" class="internal xref">Token Exchange Target Service Discovery Endpoint</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1" class="keepWithNext"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-authorization-server-metada" class="internal xref">Authorization Server Metadata</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-endpoint-request" class="internal xref">Endpoint Request</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2.2.1">
+                    <p id="section-toc.1-1.3.2.2.2.1.1"><a href="#section-3.2.1" class="auto internal xref">3.2.1</a>.  <a href="#name-request-parameters" class="internal xref">Request Parameters</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2.2.2">
+                    <p id="section-toc.1-1.3.2.2.2.2.1"><a href="#section-3.2.2" class="auto internal xref">3.2.2</a>.  <a href="#name-subject-token-processing" class="internal xref">Subject Token Processing</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2.2.3">
+                    <p id="section-toc.1-1.3.2.2.2.3.1"><a href="#section-3.2.3" class="auto internal xref">3.2.3</a>.  <a href="#name-request-example" class="internal xref">Request Example</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-endpoint-response" class="internal xref">Endpoint Response</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3.2.1">
+                    <p id="section-toc.1-1.3.2.3.2.1.1"><a href="#section-3.3.1" class="auto internal xref">3.3.1</a>.  <a href="#name-successful-response" class="internal xref">Successful Response</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3.2.2">
+                    <p id="section-toc.1-1.3.2.3.2.2.1"><a href="#section-3.3.2" class="auto internal xref">3.3.2</a>.  <a href="#name-response-example" class="internal xref">Response Example</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.4">
+                <p id="section-toc.1-1.3.2.4.1"><a href="#section-3.4" class="auto internal xref">3.4</a>.  <a href="#name-using-discovered-targets" class="internal xref">Using Discovered Targets</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5">
+                <p id="section-toc.1-1.3.2.5.1"><a href="#section-3.5" class="auto internal xref">3.5</a>.  <a href="#name-sender-constrained-tokens" class="internal xref">Sender-Constrained Tokens</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.6">
+                <p id="section-toc.1-1.3.2.6.1"><a href="#section-3.6" class="auto internal xref">3.6</a>.  <a href="#name-multi-tenant-target-service" class="internal xref">Multi-Tenant Target Services</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.7">
+                <p id="section-toc.1-1.3.2.7.1"><a href="#section-3.7" class="auto internal xref">3.7</a>.  <a href="#name-relationship-to-rich-author" class="internal xref">Relationship to Rich Authorization Requests</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.8">
+                <p id="section-toc.1-1.3.2.8.1"><a href="#section-3.8" class="auto internal xref">3.8</a>.  <a href="#name-relationship-to-the-authori" class="internal xref">Relationship to the Authorization Grant Catalog</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.9">
+                <p id="section-toc.1-1.3.2.9.1"><a href="#section-3.9" class="auto internal xref">3.9</a>.  <a href="#name-error-response" class="internal xref">Error Response</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.9.2.1">
+                    <p id="section-toc.1-1.3.2.9.2.1.1"><a href="#section-3.9.1" class="auto internal xref">3.9.1</a>.  <a href="#name-error-response-example" class="internal xref">Error Response Example</a></p>
+</li>
+                </ul>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-example" class="internal xref">Example</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-step-1-discover-target-serv" class="internal xref">Step 1: Discover Target Services</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1.2.1">
+                    <p id="section-toc.1-1.4.2.1.2.1.1"><a href="#section-4.1.1" class="auto internal xref">4.1.1</a>.  <a href="#name-discovery-request" class="internal xref">Discovery Request</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1.2.2">
+                    <p id="section-toc.1-1.4.2.1.2.2.1"><a href="#section-4.1.2" class="auto internal xref">4.1.2</a>.  <a href="#name-discovery-response" class="internal xref">Discovery Response</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-step-2-perform-token-exchan" class="internal xref">Step 2: Perform Token Exchange</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.1">
+                    <p id="section-toc.1-1.4.2.2.2.1.1"><a href="#section-4.2.1" class="auto internal xref">4.2.1</a>.  <a href="#name-token-exchange-request" class="internal xref">Token Exchange Request</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.2">
+                    <p id="section-toc.1-1.4.2.2.2.2.1"><a href="#section-4.2.2" class="auto internal xref">4.2.2</a>.  <a href="#name-token-exchange-response" class="internal xref">Token Exchange Response</a></p>
+</li>
+                </ul>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-subject-token-validation" class="internal xref">Subject Token Validation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-client-authentication" class="internal xref">Client Authentication</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-authorization-policy-enforc" class="internal xref">Authorization Policy Enforcement</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.4">
+                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-information-disclosure" class="internal xref">Information Disclosure</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.5">
+                <p id="section-toc.1-1.5.2.5.1"><a href="#section-5.5" class="auto internal xref">5.5</a>.  <a href="#name-multi-tenant-information-di" class="internal xref">Multi-Tenant Information Disclosure</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.6">
+                <p id="section-toc.1-1.5.2.6.1"><a href="#section-5.6" class="auto internal xref">5.6</a>.  <a href="#name-token-confidentiality" class="internal xref">Token Confidentiality</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.7">
+                <p id="section-toc.1-1.5.2.7.1"><a href="#section-5.7" class="auto internal xref">5.7</a>.  <a href="#name-error-handling" class="internal xref">Error Handling</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-privacy-considerations" class="internal xref">Privacy Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-oauth-authorization-server-" class="internal xref">OAuth Authorization Server Metadata Registry</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-oauth-extensions-error-regi" class="internal xref">OAuth Extensions Error Registry</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#section-8.1" class="auto internal xref">8.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#section-8.2" class="auto internal xref">8.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-document-history" class="internal xref">Document History</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="introduction">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">OAuth 2.0 Token Exchange <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span> enables a client to present a token issued in one security domain to an authorization server and securely trade it for a new token issued for another domain. The exchanged token is minted with the Target Service's token requirements, including its own audience, resource indicators, and scopes, so it becomes valid and enforceable for the desired downstream service. This enables controlled cross-domain access, removes the confused-deputy problem by ensuring tokens are explicitly targeted to the correct service, and avoids requiring direct trust between the original token issuer and the Target Service.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">Authorization Servers may be capable of issuing tokens to multiple services for a given subject token and client, but the client must already know which values it may request. Today, this knowledge is typically provided through static configuration, proprietary APIs, or informal documentation, leading to brittle integrations and unnecessary Token Exchange failures, particularly when subjects are authorized to access only a subset of available services.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">This specification defines the OAuth 2.0 Token Exchange Target Service Discovery Endpoint, a standardized mechanism that enables clients to dynamically discover the set of available Token Exchange Targets (such as audiences, resources, scopes, token types, and authorization details types) for a given subject token. The authorization server evaluates both the subject token and the client's permissions and returns only the values the client is authorized to request.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">This extension is especially valuable in scenarios requiring identity chaining and cross-domain authorization:<a href="#section-1-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-5.1">
+          <p id="section-1-5.1.1">Progressive token exchange across service boundaries, such as multi-tier microservices architectures and delegated flows where tokens are exchanged with narrower or transformed permissions at each hop. The set of downstream services a client may target, and their required permissions, varies with the subject token's context and the client's authorization, so static configuration cannot anticipate these per-subject and per-client variations and clients attempt exchanges the subject is not authorized to perform.<a href="#section-1-5.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-5.2">
+          <p id="section-1-5.2.1">Cross-boundary deployments where downstream services exist in separate administrative, organizational, or cloud domains with independently managed authorization policies. Unlike progressive token exchange, which transforms permissions within a single domain, this scenario spans distinct trust boundaries whose policies and authorized targets change dynamically, so a client must discover them at runtime rather than rely on fixed configuration.<a href="#section-1-5.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-5.3">
+          <p id="section-1-5.3.1">Single Sign-On (SSO) to API flows, such as those enabled by the Identity Assertion JWT Authorization Grant (ID-JAG) <span>[<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span>, where a client needs to seamlessly connect to cross-domain resources and act on behalf of the user to access APIs.<a href="#section-1-5.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-5.4">
+          <p id="section-1-5.4.1">Multi-tenant Target Services that share an authorization server, and possibly a resource, across tenants, where the tenant is identified by a claim in the issued token. Discovery lets a client learn which tenants are available to the subject and present a tenant selection to the end user.<a href="#section-1-5.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-6">This specification provides the following benefits:<a href="#section-1-6" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-7.1">
+          <p id="section-1-7.1.1"><strong>Dynamic Discovery</strong>: Eliminates static configuration requirements by enabling clients to discover available Token Exchange Targets at runtime, reducing integration failures and improving developer experience.<a href="#section-1-7.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-7.2">
+          <p id="section-1-7.2.1"><strong>Standardization</strong>: Provides a standardized discovery mechanism, replacing proprietary APIs and improving interoperability across OAuth 2.0 implementations.<a href="#section-1-7.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-7.3">
+          <p id="section-1-7.3.1"><strong>Real-Time Authorization</strong>: Returns Token Exchange Targets based on real-time policy evaluation, client permissions, and subject token context, ensuring accurate and up-to-date authorization information. This enables per-subject and per-client results, which is essential when the set of available targets varies by user or client.<a href="#section-1-7.3.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="terminology">
+<section id="section-2">
+      <h2 id="name-conventions-and-definitions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-definitions" class="section-name selfRef">Conventions and Definitions</a>
+      </h2>
+<p id="section-2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">This document uses the following terms:<a href="#section-2-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2-3">
+        <dt id="section-2-3.1">Target Service</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.2">
+          <p id="section-2-3.2.1">A downstream service that a client accesses using a token obtained through OAuth 2.0 Token Exchange <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>. A Target Service may be multi-tenant (see <a href="#multi-tenant-target-services" class="auto internal xref">Section 3.6</a>).<a href="#section-2-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.3">Token Exchange Target</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.4">
+          <p id="section-2-3.4.1">A combination of Token Exchange request parameters (an <code>audience</code>, a requested token type, and, where applicable, <code>resource</code> and <code>scope</code>) that the authorization server has authorized, as a unit, for a given subject token and requesting client. A target may also carry accompanying metadata, including the authorization details types eligible for use with it (<code>authorization_details_types</code>) and a display name. Each target is independent of the other targets in the same response (see <a href="#target-selection" class="auto internal xref">Section 3.4</a>). A Token Exchange Target is returned by the discovery endpoint as an element of the <code>supported_targets</code> array; it identifies how a client may obtain a token for a Target Service and does not assert that the service is reachable or operational.<a href="#section-2-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="token-exchange-target-service-discovery-endpoint">
+<section id="section-3">
+      <h2 id="name-token-exchange-target-servi">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-token-exchange-target-servi" class="section-name selfRef">Token Exchange Target Service Discovery Endpoint</a>
+      </h2>
+<p id="section-3-1">This specification defines a new endpoint for OAuth 2.0 authorization servers that enables clients to discover the set of available Token Exchange Targets (such as audiences, resources, scopes, token types, and authorization details types) for a given subject token when performing OAuth 2.0 Token Exchange <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-2">The endpoint is identified by the authorization server metadata parameter <code>token_exchange_targets_endpoint</code>, as defined in <a href="#authorization-server-metadata" class="auto internal xref">Section 3.1</a>.<a href="#section-3-2" class="pilcrow">¶</a></p>
+<div id="authorization-server-metadata">
+<section id="section-3.1">
+        <h3 id="name-authorization-server-metada">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-authorization-server-metada" class="section-name selfRef">Authorization Server Metadata</a>
+        </h3>
+<p id="section-3.1-1">This specification defines the following authorization server metadata <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span> parameter to enable clients to discover the token exchange target service discovery endpoint:<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.1-2">
+          <dt id="section-3.1-2.1">token_exchange_targets_endpoint</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.2">
+            <p id="section-3.1-2.2.1">URL of the token exchange target service discovery endpoint. This URL <span class="bcp14">MUST</span> use the <code>https</code> scheme. The authorization server <span class="bcp14">SHOULD</span> publish this metadata value.<a href="#section-3.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-3.1-3">The following is a non-normative example of the metadata:<a href="#section-3.1-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-3.1-4">
+<pre>
+{
+  "issuer": "https://as.example.com",
+  "token_exchange_targets_endpoint": "https://as.example.com/target-discovery"
+}
+</pre><a href="#section-3.1-4" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="endpoint-request">
+<section id="section-3.2">
+        <h3 id="name-endpoint-request">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-endpoint-request" class="section-name selfRef">Endpoint Request</a>
+        </h3>
+<p id="section-3.2-1">The client makes a request to the token exchange target service discovery endpoint by sending an HTTP POST request to the endpoint URL. The client <span class="bcp14">MUST</span> use TLS as specified in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-1.6" class="relref">Section 1.6</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<p id="section-3.2-2">The endpoint URL <span class="bcp14">MUST</span> be obtained from the authorization server's metadata document <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span> using the <code>token_exchange_targets_endpoint</code> parameter. The endpoint URL is an absolute URL.<a href="#section-3.2-2" class="pilcrow">¶</a></p>
+<p id="section-3.2-3">The client sends the parameters using the <code>application/x-www-form-urlencoded</code> format per Appendix B of <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>. Character encoding <span class="bcp14">MUST</span> be UTF-8 as specified in Appendix B of <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>. If a parameter is included more than once in the request, the authorization server <span class="bcp14">MUST</span> return an error response with the error code <code>invalid_request</code> as described in <a href="#error-response" class="auto internal xref">Section 3.9</a>.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+<div id="request-parameters">
+<section id="section-3.2.1">
+          <h4 id="name-request-parameters">
+<a href="#section-3.2.1" class="section-number selfRef">3.2.1. </a><a href="#name-request-parameters" class="section-name selfRef">Request Parameters</a>
+          </h4>
+<p id="section-3.2.1-1">The following parameters are used in the request:<a href="#section-3.2.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.2.1-2">
+            <dt id="section-3.2.1-2.1">subject_token</dt>
+            <dd style="margin-left: 1.5em" id="section-3.2.1-2.2">
+              <p id="section-3.2.1-2.2.1"><span class="bcp14">REQUIRED</span>. The subject token used as input to discovery. The token type is indicated by the <code>subject_token_type</code> parameter.<a href="#section-3.2.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.2.1-2.3">subject_token_type</dt>
+            <dd style="margin-left: 1.5em" id="section-3.2.1-2.4">
+              <p id="section-3.2.1-2.4.1"><span class="bcp14">REQUIRED</span>. A string value containing a URI, as described in <span><a href="https://rfc-editor.org/rfc/rfc8693#section-3" class="relref">Section 3</a> of [<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>, that indicates the type of the <code>subject_token</code> parameter. This identifier <span class="bcp14">MUST</span> be a valid URI, and <span class="bcp14">SHOULD</span> be registered in the "OAuth URI Registry" as established by <span>[<a href="#RFC6755" class="cite xref">RFC6755</a>]</span>.<a href="#section-3.2.1-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+</dl>
+<p id="section-3.2.1-3">The client <span class="bcp14">MAY</span> include additional parameters as defined by extensions, and the authorization server <span class="bcp14">MUST</span> ignore parameters it does not understand. The parameters of the client authentication method in use (for example, <code>client_id</code>, <code>client_secret</code>, or <code>client_assertion</code> and <code>client_assertion_type</code>) are part of that method and are not treated as unknown parameters.<a href="#section-3.2.1-3" class="pilcrow">¶</a></p>
+<p id="section-3.2.1-4">The authorization server identifies the requesting client in order to evaluate its permissions (<a href="#authorization-policy-enforcement" class="auto internal xref">Section 5.3</a>). The authorization server <span class="bcp14">MUST</span> require at least the client authentication that it requires for a token exchange request from the same client, and <span class="bcp14">MAY</span> require stronger client authentication for discovery. The means of client authentication are defined by the authorization server and <span class="bcp14">MAY</span> include any method supported by the authorization server, including those defined in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-2.3" class="relref">Section 2.3</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span> and extensions. If client authentication is required by the authorization server but is not provided or fails, the authorization server <span class="bcp14">MUST</span> return an error response with the error code <code>invalid_client</code> as described in <a href="#error-response" class="auto internal xref">Section 3.9</a>. A public client that does not authenticate <span class="bcp14">MAY</span> identify itself with the <code>client_id</code> parameter, but the authorization server <span class="bcp14">MUST NOT</span> return a target that it would not return without that unauthenticated <code>client_id</code> value. The authorization server <span class="bcp14">MAY</span> base its results on the subject token alone when no client identity is established.<a href="#section-3.2.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="subject-token-processing">
+<section id="section-3.2.2">
+          <h4 id="name-subject-token-processing">
+<a href="#section-3.2.2" class="section-number selfRef">3.2.2. </a><a href="#name-subject-token-processing" class="section-name selfRef">Subject Token Processing</a>
+          </h4>
+<p id="section-3.2.2-1">The authorization server <span class="bcp14">MUST</span> process the <code>subject_token</code> parameter according to the following rules:<a href="#section-3.2.2-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3.2.2-2">
+<li id="section-3.2.2-2.1">
+              <p id="section-3.2.2-2.1.1">The authorization server <span class="bcp14">MUST</span> validate that the <code>subject_token</code> and <code>subject_token_type</code> parameters are not empty strings. If either parameter is an empty string, the authorization server <span class="bcp14">MUST</span> return an error response with the error code <code>invalid_request</code> as described in <a href="#error-response" class="auto internal xref">Section 3.9</a>.<a href="#section-3.2.2-2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.2.2-2.2">
+              <p id="section-3.2.2-2.2.1">The authorization server <span class="bcp14">MUST</span> validate that the <code>subject_token_type</code> parameter is a valid URI. If the format is invalid (e.g., not a valid absolute URI or URN), the authorization server <span class="bcp14">MUST</span> return an error response with the error code <code>invalid_request</code> as described in <a href="#error-response" class="auto internal xref">Section 3.9</a>.<a href="#section-3.2.2-2.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.2.2-2.3">
+              <p id="section-3.2.2-2.3.1">The authorization server <span class="bcp14">MUST</span> determine whether it supports the indicated token type. This determination is an implementation decision and <span class="bcp14">MAY</span> be based on the authorization server's capabilities, the <code>subject_token</code> value, the authenticated client, or any combination thereof. If the <code>subject_token_type</code> is not supported by the authorization server for the given context, the authorization server <span class="bcp14">MUST</span> return an error response with the error code <code>unsupported_token_type</code> as described in <a href="#error-response" class="auto internal xref">Section 3.9</a>.<a href="#section-3.2.2-2.3.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.2.2-2.4">
+              <p id="section-3.2.2-2.4.1">The authorization server <span class="bcp14">MUST</span> validate the <code>subject_token</code> according to the rules for the indicated token type. The validation process <span class="bcp14">MUST</span> verify:<a href="#section-3.2.2-2.4.1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.2.2-2.4.2.1">
+                  <p id="section-3.2.2-2.4.2.1.1">The token is properly formatted for the indicated token type<a href="#section-3.2.2-2.4.2.1.1" class="pilcrow">¶</a></p>
+</li>
+                <li class="normal" id="section-3.2.2-2.4.2.2">
+                  <p id="section-3.2.2-2.4.2.2.1">The token's signature (if applicable) is valid and can be verified using the appropriate cryptographic keys<a href="#section-3.2.2-2.4.2.2.1" class="pilcrow">¶</a></p>
+</li>
+                <li class="normal" id="section-3.2.2-2.4.2.3">
+                  <p id="section-3.2.2-2.4.2.3.1">The token was issued by a trusted issuer<a href="#section-3.2.2-2.4.2.3.1" class="pilcrow">¶</a></p>
+</li>
+                <li class="normal" id="section-3.2.2-2.4.2.4">
+                  <p id="section-3.2.2-2.4.2.4.1">The token has not expired<a href="#section-3.2.2-2.4.2.4.1" class="pilcrow">¶</a></p>
+</li>
+                <li class="normal" id="section-3.2.2-2.4.2.5">
+                  <p id="section-3.2.2-2.4.2.5.1">The token has not been revoked, where revocation status is applicable and available for the token type; a token known to be revoked <span class="bcp14">MUST</span> be rejected<a href="#section-3.2.2-2.4.2.5.1" class="pilcrow">¶</a></p>
+</li>
+                <li class="normal" id="section-3.2.2-2.4.2.6">
+                  <p id="section-3.2.2-2.4.2.6.1">The token is associated with the authenticated client, if client authentication is required<a href="#section-3.2.2-2.4.2.6.1" class="pilcrow">¶</a></p>
+</li>
+              </ul>
+</li>
+            <li id="section-3.2.2-2.5">
+              <p id="section-3.2.2-2.5.1">If the <code>subject_token</code> is invalid for any reason (e.g., malformed, expired, revoked, or does not match the <code>subject_token_type</code>), the authorization server <span class="bcp14">MUST</span> return an error response with the error code <code>invalid_request</code> as described in <a href="#error-response" class="auto internal xref">Section 3.9</a>.<a href="#section-3.2.2-2.5.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.2.2-2.6">
+              <p id="section-3.2.2-2.6.1">The authorization server <span class="bcp14">MUST</span> evaluate the <code>subject_token</code> in conjunction with the requesting client's permissions (the authenticated client, when client authentication is used) to determine which Token Exchange Targets are available for discovery. The specific authorization policy evaluation mechanism is implementation-specific and <span class="bcp14">MAY</span> be based on scopes, claims, resource-based access control, or other authorization models.<a href="#section-3.2.2-2.6.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.2.2-2.7">
+              <p id="section-3.2.2-2.7.1">The authorization server <span class="bcp14">MUST NOT</span> redeem, rotate, revoke, or otherwise consume the <code>subject_token</code> while processing a discovery request, so that the token remains usable for a subsequent token exchange request. For example, an authorization server that rotates refresh tokens on use does not rotate a refresh token presented to this endpoint (some token exchange profiles, such as ID-JAG <span>[<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span>, accept refresh tokens as subject tokens). If the authorization server cannot validate a subject token of the indicated type without consuming it, it <span class="bcp14">MUST</span> treat that token type as unsupported and return an error response with the error code <code>unsupported_token_type</code> as described in <a href="#error-response" class="auto internal xref">Section 3.9</a>.<a href="#section-3.2.2-2.7.1" class="pilcrow">¶</a></p>
+</li>
+          </ol>
+</section>
+</div>
+<div id="request-example">
+<section id="section-3.2.3">
+          <h4 id="name-request-example">
+<a href="#section-3.2.3" class="section-number selfRef">3.2.3. </a><a href="#name-request-example" class="section-name selfRef">Request Example</a>
+          </h4>
+<p id="section-3.2.3-1">The following is an example of a discovery request:<a href="#section-3.2.3-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-3.2.3-2">
+<pre>
+POST /target-discovery HTTP/1.1
+Host: as.example.com
+Content-Type: application/x-www-form-urlencoded
+
+client_id=client-A
+&amp;client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&amp;client_assertion=eyJhbGciOi...
+&amp;subject_token=SlAV32hkKG...ACCESSTOKEN...
+&amp;subject_token_type=urn:ietf:params:oauth:token-type:access_token
+</pre><a href="#section-3.2.3-2" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="endpoint-response">
+<section id="section-3.3">
+        <h3 id="name-endpoint-response">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-endpoint-response" class="section-name selfRef">Endpoint Response</a>
+        </h3>
+<p id="section-3.3-1">The authorization server validates the request and returns a response with the discovery results. The <code>Content-Type</code> header of the response <span class="bcp14">MUST</span> be set to <code>application/json</code>.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.3-2">Because the response contains sensitive, per-subject and per-client authorization information, the authorization server <span class="bcp14">MUST</span> include a <code>Cache-Control</code> header field with the <code>no-store</code> directive (<span><a href="https://rfc-editor.org/rfc/rfc9111#section-5.2.2.5" class="relref">Section 5.2.2.5</a> of [<a href="#RFC9111" class="cite xref">RFC9111</a>]</span>) in every response from this endpoint, including error responses.<a href="#section-3.3-2" class="pilcrow">¶</a></p>
+<div id="successful-response">
+<section id="section-3.3.1">
+          <h4 id="name-successful-response">
+<a href="#section-3.3.1" class="section-number selfRef">3.3.1. </a><a href="#name-successful-response" class="section-name selfRef">Successful Response</a>
+          </h4>
+<p id="section-3.3.1-1">If the request is valid and authorized, the authorization server returns a JSON <span>[<a href="#RFC8259" class="cite xref">RFC8259</a>]</span> object containing a <code>supported_targets</code> property: an array of the Token Exchange Targets (see <a href="#terminology" class="auto internal xref">Section 2</a>) available to the client. To perform a token exchange, the client selects one target and uses its values as the corresponding request parameters.<a href="#section-3.3.1-1" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-2">Empty and null values are not valid property values. The authorization server <span class="bcp14">MUST NOT</span> include an optional property whose value would be <code>null</code>, an empty string, an empty array, or an array containing an empty string; it <span class="bcp14">MUST</span> omit the property instead. A <span class="bcp14">REQUIRED</span> property <span class="bcp14">MUST</span> have a non-empty value.<a href="#section-3.3.1-2" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-3">Each target object contains the following properties:<a href="#section-3.3.1-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.3.1-4">
+            <dt id="section-3.3.1-4.1">audience</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.1-4.2">
+              <p id="section-3.3.1-4.2.1"><span class="bcp14">REQUIRED</span>. The value the client uses, verbatim, as the <code>audience</code> parameter in a subsequent token exchange request, identifying the Target Service as defined in <span><a href="https://rfc-editor.org/rfc/rfc8693#section-2.1" class="relref">Section 2.1</a> of [<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>. Its syntax is authorization-server-defined unless constrained by a profile of this specification; the client <span class="bcp14">MUST</span> treat it as opaque and <span class="bcp14">MUST NOT</span> assume it is a URI. If the value is a URI that does not itself provide a usable location (for example, a URN), the authorization server <span class="bcp14">SHOULD</span> also return a <code>resource</code> property that provides one. For multi-tenant Target Services, see <a href="#multi-tenant-target-services" class="auto internal xref">Section 3.6</a>.<a href="#section-3.3.1-4.2.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.1-4.3">requested_token_type</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.1-4.4">
+              <p id="section-3.3.1-4.4.1"><span class="bcp14">REQUIRED</span>. The value the client uses, verbatim, as the <code>requested_token_type</code> parameter in a subsequent token exchange request, as defined in <span><a href="https://rfc-editor.org/rfc/rfc8693#section-2.1" class="relref">Section 2.1</a> of [<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>. The value <span class="bcp14">MUST</span> be an absolute URI. A token type identifier <span class="bcp14">MAY</span> be any URI, as permitted by <span><a href="https://rfc-editor.org/rfc/rfc8693#section-3" class="relref">Section 3</a> of [<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>, when that URI identifies the requested token type or token usage profile understood by the authorization server and client. For example, <code>urn:ietf:params:oauth:grant-type:jwt-bearer</code> identifies a JWT intended to be presented as a JWT bearer authorization grant as defined by <span>[<a href="#RFC7523" class="cite xref">RFC7523</a>]</span>; this specification intentionally permits the RFC 7523 grant-type URI to be used in this role, which the generic <code>urn:ietf:params:oauth:token-type:jwt</code> identifier does not convey. Each target has exactly one token type: when the authorization server can issue more than one token type for otherwise identical parameters, it returns one target for each. A client ignores a target whose token type it does not support.<a href="#section-3.3.1-4.4.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.1-4.5">resource</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.1-4.6">
+              <p id="section-3.3.1-4.6.1"><span class="bcp14">OPTIONAL</span>. A single resource indicator value or an array of resource indicator values, as defined in <span><a href="https://rfc-editor.org/rfc/rfc8707#section-2" class="relref">Section 2</a> of [<a href="#RFC8707" class="cite xref">RFC8707</a>]</span>, available for this target. Each value <span class="bcp14">MUST</span> be an absolute URI and <span class="bcp14">MUST NOT</span> include a fragment component, per <span><a href="https://rfc-editor.org/rfc/rfc8707#section-2" class="relref">Section 2</a> of [<a href="#RFC8707" class="cite xref">RFC8707</a>]</span>. If present as an array, the array entries correspond to repeated <code>resource</code> parameters in the subsequent token exchange request.<a href="#section-3.3.1-4.6.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.1-4.7">scope</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.1-4.8">
+              <p id="section-3.3.1-4.8.1"><span class="bcp14">OPTIONAL</span>. A string value containing a space-delimited list of OAuth 2.0 scope values, as defined in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-3.3" class="relref">Section 3.3</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, that are available for this target. Each scope value <span class="bcp14">MUST</span> conform to the scope syntax defined in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-3.3" class="relref">Section 3.3</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>. If present, the value <span class="bcp14">MUST</span> contain at least one scope value. The value is the largest set of scopes that the authorization server offers together for this target; a client can request a subset of it (see <a href="#target-selection" class="auto internal xref">Section 3.4</a>). The authorization server determines which scopes to return based on its authorization policy evaluation, which is implementation-specific.<a href="#section-3.3.1-4.8.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.1-4.9">authorization_details_types</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.1-4.10">
+              <p id="section-3.3.1-4.10.1"><span class="bcp14">OPTIONAL</span>. An array of strings, each a Rich Authorization Requests (RAR) <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span> <code>authorization_details</code> type identifier that is eligible for use with this target in a subsequent token exchange. The <code>authorization_details</code> request parameter <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span> may be used in a token exchange request in addition to, or instead of, <code>scope</code>. Each identifier corresponds to an authorization details type supported by the authorization server; this specification does not define those types or their schemas. The schema and examples for a type are obtained from the authorization server's Authorization Details Types Metadata endpoint <span>[<a href="#I-D.zehavi-oauth-rar-metadata" class="cite xref">I-D.zehavi-oauth-rar-metadata</a>]</span>, if published (see <a href="#rich-authorization-requests" class="auto internal xref">Section 3.7</a>). Listing a type indicates only that the type is available for this target; it does not authorize every schema-valid <code>authorization_details</code> object of that type, nor any particular combination of objects. The authorization server evaluates the specific <code>authorization_details</code> content (which may include fields such as actions, locations, accounts, or amounts) when the token exchange is performed. The fields permitted or required in an <code>authorization_details</code> object are governed by the type definition and its schema per <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>; the target's <code>resource</code> and <code>audience</code> do not remove or substitute for any field the type requires (for example, <code>locations</code>). If omitted, this specification makes no assertion about which authorization details types are available for the target.<a href="#section-3.3.1-4.10.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.1-4.11">display_name</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.1-4.12">
+              <p id="section-3.3.1-4.12.1"><span class="bcp14">OPTIONAL</span>. A human-readable name for the target, suitable for display to an end user (for example, in a service picker). This value is intended for presentation only: the client <span class="bcp14">MUST NOT</span> use it as a token exchange parameter or to make routing or authorization decisions, and treats it as untrusted text when displaying it. When several targets share an <code>audience</code> and <code>resource</code>, the authorization server <span class="bcp14">SHOULD</span> include <code>display_name</code> in each of them so that an end user can tell them apart.<a href="#section-3.3.1-4.12.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+</dl>
+<p id="section-3.3.1-5">Extensions to this specification <span class="bcp14">MAY</span> define additional properties for the response object or for target objects. Clients <span class="bcp14">MUST</span> ignore any properties they do not understand.<a href="#section-3.3.1-5" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-6">Each target is independent, and multiple targets <span class="bcp14">MAY</span> have the same <code>audience</code> and <code>resource</code>. Two targets in the same <code>supported_targets</code> array <span class="bcp14">MUST</span> differ in at least one of <code>audience</code>, <code>requested_token_type</code>, <code>resource</code>, <code>scope</code>, or <code>authorization_details_types</code>, comparing the values of <code>resource</code>, <code>scope</code>, and <code>authorization_details_types</code> as sets (a single <code>resource</code> string is a set of one value). The authorization server <span class="bcp14">MUST NOT</span> return a target whose parameters it would not authorize together in a single token exchange request; in particular, it <span class="bcp14">MUST NOT</span> merge into one target scopes or resources that it authorizes only in separate requests. The order of targets in the array has no significance.<a href="#section-3.3.1-6" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-7">A client <span class="bcp14">MUST</span> ignore a target object that lacks a <span class="bcp14">REQUIRED</span> property or contains an invalid value, and <span class="bcp14">MAY</span> use the remaining targets. A response whose <code>supported_targets</code> property is missing or is not an array is invalid.<a href="#section-3.3.1-7" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-8">If no Token Exchange Targets are available for the given subject token and client, the authorization server returns a JSON object with an empty <code>supported_targets</code> array: <code>{"supported_targets": []}</code>.<a href="#section-3.3.1-8" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-9">The authorization server <span class="bcp14">MAY</span> omit targets, for example to limit disclosure (see <a href="#information-disclosure" class="auto internal xref">Section 5.4</a>) or to return only the choices that are useful to the client. The absence of a combination of parameters from the response does not mean that a token exchange request for it will fail.<a href="#section-3.3.1-9" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-10">Discovery results reflect authorization at the time of the request and are not a guarantee. The authorization server evaluates each token exchange request on its own, without regard to any earlier discovery response. Discovery creates no reservation or other state that a token exchange request refers to, and a client can make a token exchange request without first calling this endpoint. A token exchange request for a discovered target might still fail (for example, if policy changed, the subject token expired, or the target became unavailable in the interim). A client <span class="bcp14">MUST</span> handle errors from the token exchange request <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span> rather than assuming a discovered target will succeed.<a href="#section-3.3.1-10" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="response-example">
+<section id="section-3.3.2">
+          <h4 id="name-response-example">
+<a href="#section-3.3.2" class="section-number selfRef">3.3.2. </a><a href="#name-response-example" class="section-name selfRef">Response Example</a>
+          </h4>
+<p id="section-3.3.2-1">The following is an example of a successful discovery response:<a href="#section-3.3.2-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-3.3.2-2">
+<pre>
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "supported_targets": [
+    {
+      "audience": "https://api.example.com",
+      "resource": [
+        "https://api.example.com/orders",
+        "https://api.example.com/inventory"
+      ],
+      "requested_token_type":
+        "urn:ietf:params:oauth:token-type:access_token",
+      "scope": "orders.read inventory.read",
+      "authorization_details_types": ["order_management"],
+      "display_name": "Read orders and inventory"
+    },
+    {
+      "audience": "https://api.example.com",
+      "resource": "https://api.example.com/orders",
+      "requested_token_type":
+        "urn:ietf:params:oauth:token-type:access_token",
+      "scope": "orders.write",
+      "display_name": "Update orders"
+    },
+    {
+      "audience": "https://billing.provider.example",
+      "requested_token_type":
+        "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      "scope": "customer.read customer.write"
+    },
+    {
+      "audience": "https://backend-audit-service.example.com",
+      "requested_token_type":
+        "urn:ietf:params:oauth:token-type:access_token",
+      "scope": "audit.read audit.write"
+    }
+  ]
+}
+</pre><a href="#section-3.3.2-2" class="pilcrow">¶</a>
+</div>
+<p id="section-3.3.2-3">The first two targets share an audience. A client that needs to read inventory and update orders makes two token exchange requests, one for each target; the response does not indicate that a single request combining <code>orders.write</code> with <code>inventory.read</code> would be authorized.<a href="#section-3.3.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="target-selection">
+<section id="section-3.4">
+        <h3 id="name-using-discovered-targets">
+<a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-using-discovered-targets" class="section-name selfRef">Using Discovered Targets</a>
+        </h3>
+<p id="section-3.4-1">To construct a token exchange request <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span> from a discovery response, a client selects one target and sends:<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.4-2.1">
+            <p id="section-3.4-2.1.1">the target's <code>audience</code> value as the <code>audience</code> parameter;<a href="#section-3.4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-2.2">
+            <p id="section-3.4-2.2.1">the target's <code>requested_token_type</code> value as the <code>requested_token_type</code> parameter;<a href="#section-3.4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-2.3">
+            <p id="section-3.4-2.3.1">each of the target's <code>resource</code> values, if any, as a <code>resource</code> parameter; and<a href="#section-3.4-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-2.4">
+            <p id="section-3.4-2.4.1">the target's <code>scope</code> value, or a non-empty subset of its scope values, as the <code>scope</code> parameter, or no <code>scope</code> parameter if the target has none.<a href="#section-3.4-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.4-3">The client uses each value unchanged. A client <span class="bcp14">SHOULD</span> request only the scopes it needs. If the target lists <code>authorization_details_types</code>, the client can also send an <code>authorization_details</code> parameter containing objects of those types (see <a href="#rich-authorization-requests" class="auto internal xref">Section 3.7</a>).<a href="#section-3.4-3" class="pilcrow">¶</a></p>
+<p id="section-3.4-4">A response containing two targets indicates that each target can be requested on its own. It does not indicate that a token exchange request combining parameters from both targets will be authorized. A client that needs the access described by two targets makes a token exchange request for each.<a href="#section-3.4-4" class="pilcrow">¶</a></p>
+<p id="section-3.4-5">The authorization server evaluates a request for a subset of a target's scopes like any other token exchange request and might refuse it, for example when its policy requires a scope that the subset omits. When only some subsets of a target's scopes can be granted, the authorization server <span class="bcp14">SHOULD</span> return the useful grantable subsets as separate targets. The authorization server is not required to list every subset.<a href="#section-3.4-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sender-constrained-tokens">
+<section id="section-3.5">
+        <h3 id="name-sender-constrained-tokens">
+<a href="#section-3.5" class="section-number selfRef">3.5. </a><a href="#name-sender-constrained-tokens" class="section-name selfRef">Sender-Constrained Tokens</a>
+        </h3>
+<p id="section-3.5-1">A Target Service can require the issued token to be sender-constrained, for example bound to a key using DPoP <span>[<a href="#RFC9449" class="cite xref">RFC9449</a>]</span> or to a client certificate using mutual TLS <span>[<a href="#RFC8705" class="cite xref">RFC8705</a>]</span>. The client establishes the binding in the token exchange request, for example by including a DPoP proof (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06#section-9.11" class="relref">Section 9.11</a> of [<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span> describes this for ID-JAG). A target does not describe binding requirements, so a token exchange request for a target can fail for a binding reason the client cannot see: when the target requires a binding that the client does not provide, and when the client provides a binding that the target does not permit (see, for example, <span><a href="https://datatracker.ietf.org/doc/html/draft-mcguinness-oauth-grant-catalog-02#section-6.1.3" class="relref">Section 6.1.3</a> of [<a href="#I-D.mcguinness-oauth-grant-catalog" class="cite xref">I-D.mcguinness-oauth-grant-catalog</a>]</span>).<a href="#section-3.5-1" class="pilcrow">¶</a></p>
+<p id="section-3.5-2">To avoid returning targets that fail for these reasons, the authorization server uses the client's trusted registration:<a href="#section-3.5-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.5-3.1">
+            <p id="section-3.5-3.1.1">The authorization server <span class="bcp14">MUST NOT</span> return a target that requires a binding method unless the client's registration shows that the client uses that method, for example a client whose <code>dpop_bound_access_tokens</code> client metadata (<span><a href="https://rfc-editor.org/rfc/rfc9449#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC9449" class="cite xref">RFC9449</a>]</span>) or <code>tls_client_certificate_bound_access_tokens</code> client metadata (<span><a href="https://rfc-editor.org/rfc/rfc8705#section-3.4" class="relref">Section 3.4</a> of [<a href="#RFC8705" class="cite xref">RFC8705</a>]</span>) is <code>true</code>.<a href="#section-3.5-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.5-3.2">
+            <p id="section-3.5-3.2.1">The authorization server <span class="bcp14">MUST NOT</span> return a target that it cannot issue with a binding to a client whose registration shows that the client always uses a binding method.<a href="#section-3.5-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.5-4">A client whose <code>dpop_bound_access_tokens</code> client metadata is <code>true</code> sends a DPoP proof in every token request, because the authorization server rejects its token requests that lack one (<span><a href="https://rfc-editor.org/rfc/rfc9449#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC9449" class="cite xref">RFC9449</a>]</span>).<a href="#section-3.5-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="multi-tenant-target-services">
+<section id="section-3.6">
+        <h3 id="name-multi-tenant-target-service">
+<a href="#section-3.6" class="section-number selfRef">3.6. </a><a href="#name-multi-tenant-target-service" class="section-name selfRef">Multi-Tenant Target Services</a>
+        </h3>
+<p id="section-3.6-1">A Target Service may be multi-tenant: two or more tenants share the same authorization server, and possibly the same resource. The tenant is identified by a claim in the issued token whose name and encoding are defined by the token format and Target Service (for example, the <code>aud_tenant</code> claim of an ID-JAG <span>[<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span>). The authorization server determines that tenant from the token exchange request and its trusted configuration. A value that the token exchange request does not carry cannot select a tenant, so the targets for different tenants differ in their Token Exchange request parameters.<a href="#section-3.6-1" class="pilcrow">¶</a></p>
+<p id="section-3.6-2">The authorization server represents the tenants of a multi-tenant Target Service with existing parameters:<a href="#section-3.6-2" class="pilcrow">¶</a></p>
+<span id="name-representing-tenants-with-t"></span><table class="center" id="table-1">
+          <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-representing-tenants-with-t" class="selfRef">Representing Tenants with Token Exchange Parameters</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Deployment</th>
+              <th class="text-left" rowspan="1" colspan="1">Representation of each tenant</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Each tenant has its own authorization server</td>
+              <td class="text-left" rowspan="1" colspan="1">A distinct <code>audience</code> value</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Tenants share an authorization server and have tenant-specific resources</td>
+              <td class="text-left" rowspan="1" colspan="1">The same <code>audience</code> value with a distinct <code>resource</code> value</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Tenants share an authorization server and resource, and trusted context already determines the tenant</td>
+              <td class="text-left" rowspan="1" colspan="1">Only the targets for that tenant</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Tenants share an authorization server and resource, and the client selects the tenant</td>
+              <td class="text-left" rowspan="1" colspan="1">A distinct tenant-specific <code>audience</code> value, where the authorization server supports one; otherwise, the authorization server omits the targets that it cannot distinguish</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-3.6-4">These representations follow the conventions of ID-JAG, where the <code>audience</code> identifies the Resource Authorization Server and, for tenant-specific resources, "the audience value remains the Resource Authorization Server identifier and the resource value distinguishes the protected resource" (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06#section-4.3" class="relref">Section 4.3</a> of [<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span>). An ID-JAG authorization server may also support implementation-specific <code>audience</code> values that it resolves to a Resource Authorization Server identifier (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06#section-4.3" class="relref">Section 4.3</a> of [<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span>), and it derives the <code>aud_tenant</code> claim from the requested audience and resource and its configuration (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06#section-6.4" class="relref">Section 6.4</a> of [<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span>).<a href="#section-3.6-4" class="pilcrow">¶</a></p>
+<p id="section-3.6-5">The authorization server <span class="bcp14">SHOULD</span> include the <code>display_name</code> property in the targets of a multi-tenant Target Service so that the client can present a tenant choice to an end user.<a href="#section-3.6-5" class="pilcrow">¶</a></p>
+<p id="section-3.6-6">A multi-tenant Target Service might require a distinct client registration for each tenant, in which case the client needs to know which registration to use when it presents the issued token. This specification does not define a target property for that purpose. When the issued token is an ID-JAG, its <code>client_id</code> claim identifies the client at the Resource Authorization Server and its <code>aud_tenant</code> claim identifies the tenant (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06#section-3.1" class="relref">Section 3.1</a> of [<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span>); the client can read these claims from the issued ID-JAG, as it does when checking key binding (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06#section-9.11.1.1" class="relref">Section 9.11.1.1</a> of [<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span>). Other deployments rely on configuration or on an extension to this specification.<a href="#section-3.6-6" class="pilcrow">¶</a></p>
+<p id="section-3.6-7">The following is a non-normative example of a discovery response for a multi-tenant Target Service whose Resource Authorization Server governs tenant-specific resources:<a href="#section-3.6-7" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-3.6-8">
+<pre>
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "supported_targets": [
+    {
+      "audience": "https://login.saas.example/",
+      "resource": "https://api.saas.example/dev/",
+      "requested_token_type":
+        "urn:ietf:params:oauth:token-type:id-jag",
+      "scope": "orders.read orders.write",
+      "display_name": "SaaS Example Dev"
+    },
+    {
+      "audience": "https://login.saas.example/",
+      "resource": "https://api.saas.example/staging/",
+      "requested_token_type":
+        "urn:ietf:params:oauth:token-type:id-jag",
+      "scope": "orders.read orders.write",
+      "display_name": "SaaS Example Staging"
+    }
+  ]
+}
+</pre><a href="#section-3.6-8" class="pilcrow">¶</a>
+</div>
+<p id="section-3.6-9">The client presents the two tenants to the end user using the <code>display_name</code> values (for example, "SaaS Example Dev" and "SaaS Example Staging"). Once the user selects a tenant, the client performs the token exchange with that target's <code>audience</code> and <code>resource</code> values, from which the authorization server determines the tenant of the issued token.<a href="#section-3.6-9" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="rich-authorization-requests">
+<section id="section-3.7">
+        <h3 id="name-relationship-to-rich-author">
+<a href="#section-3.7" class="section-number selfRef">3.7. </a><a href="#name-relationship-to-rich-author" class="section-name selfRef">Relationship to Rich Authorization Requests</a>
+        </h3>
+<p id="section-3.7-1">Rich Authorization Requests <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span> let a client request fine-grained authorization through the <code>authorization_details</code> parameter, in addition to or instead of <code>scope</code>. Because a token exchange is a token endpoint request, <code>authorization_details</code> may accompany it, and the <code>authorization_details_types</code> property lets discovery report which RAR types are eligible for use with a target.<a href="#section-3.7-1" class="pilcrow">¶</a></p>
+<p id="section-3.7-2">This specification and the Authorization Details Types Metadata defined in <span>[<a href="#I-D.zehavi-oauth-rar-metadata" class="cite xref">I-D.zehavi-oauth-rar-metadata</a>]</span> address complementary layers and do not overlap:<a href="#section-3.7-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.7-3.1">
+            <p id="section-3.7-3.1.1">The Authorization Details Types Metadata endpoint is static and authorization-server-wide: it describes the <code>authorization_details</code> types an authorization server supports and their JSON Schemas.<a href="#section-3.7-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.7-3.2">
+            <p id="section-3.7-3.2.1">This discovery endpoint is dynamic and per-subject: for a given subject token and client, it reports which of those types are eligible for a specific target, via the <code>authorization_details_types</code> property. Whether a given <code>authorization_details</code> object is granted still depends on its contents, which the authorization server evaluates when the token exchange is performed.<a href="#section-3.7-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.7-4">A client uses this endpoint to learn which authorization details types it may use for a target, and the Authorization Details Types Metadata endpoint to learn how to construct them. This layering mirrors the relationship between <code>scopes_supported</code> and <code>scope</code>: the metadata endpoint is the static catalog of what the authorization server supports, while this endpoint reports the subset eligible for a specific target. It is also proactive: reporting the eligible types before the token exchange complements the reactive remediation that <span>[<a href="#I-D.zehavi-oauth-rar-metadata" class="cite xref">I-D.zehavi-oauth-rar-metadata</a>]</span> defines for signaling, after a request fails, what authorization was missing. An authorization server <span class="bcp14">MAY</span> publish both the <code>token_exchange_targets_endpoint</code> and the Authorization Details Types Metadata endpoint (<code>authorization_details_types_metadata_endpoint</code>) in its metadata <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>.<a href="#section-3.7-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="grant-catalog">
+<section id="section-3.8">
+        <h3 id="name-relationship-to-the-authori">
+<a href="#section-3.8" class="section-number selfRef">3.8. </a><a href="#name-relationship-to-the-authori" class="section-name selfRef">Relationship to the Authorization Grant Catalog</a>
+        </h3>
+<p id="section-3.8-1">This specification does not depend on how the authorization server's policy is configured. One source of that policy is the OAuth Authorization Grant Catalog <span>[<a href="#I-D.mcguinness-oauth-grant-catalog" class="cite xref">I-D.mcguinness-oauth-grant-catalog</a>]</span>, in which a Resource Authorization Server publishes the authorization grants it accepts and an administrator of the issuing authorization server approves them. The catalog keeps catalog retrieval separate from client discovery (<span><a href="https://datatracker.ietf.org/doc/html/draft-mcguinness-oauth-grant-catalog-02#section-6.1" class="relref">Section 6.1</a> of [<a href="#I-D.mcguinness-oauth-grant-catalog" class="cite xref">I-D.mcguinness-oauth-grant-catalog</a>]</span>); this endpoint is a client discovery mechanism for the issuing authorization server.<a href="#section-3.8-1" class="pilcrow">¶</a></p>
+<p id="section-3.8-2">An authorization server that issues grants from a catalog derives each target from one approved entry for one resource, because the catalog does not combine permissions from different entries in a single grant (<span><a href="https://datatracker.ietf.org/doc/html/draft-mcguinness-oauth-grant-catalog-02#section-3.3" class="relref">Section 3.3</a> of [<a href="#I-D.mcguinness-oauth-grant-catalog" class="cite xref">I-D.mcguinness-oauth-grant-catalog</a>]</span>) and selects one resource for each grant (<span><a href="https://datatracker.ietf.org/doc/html/draft-mcguinness-oauth-grant-catalog-02#section-5.5" class="relref">Section 5.5</a> of [<a href="#I-D.mcguinness-oauth-grant-catalog" class="cite xref">I-D.mcguinness-oauth-grant-catalog</a>]</span>). For example, a catalog that publishes separate read and write entries for the same resource yields two targets, one for each entry. For the ID-JAG profile, the target's <code>requested_token_type</code> is <code>urn:ietf:params:oauth:token-type:id-jag</code> (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06#section-4.3" class="relref">Section 4.3</a> of [<a href="#I-D.oauth-identity-assertion-authz-grant" class="cite xref">I-D.oauth-identity-assertion-authz-grant</a>]</span>). The catalog's rules for approval, suspension, and expiry (<span><a href="https://datatracker.ietf.org/doc/html/draft-mcguinness-oauth-grant-catalog-02#section-5.4" class="relref">Section 5.4</a> of [<a href="#I-D.mcguinness-oauth-grant-catalog" class="cite xref">I-D.mcguinness-oauth-grant-catalog</a>]</span>) determine which entries can produce targets. Catalog identifiers, revisions, claim requirements, and approval records are not returned in targets.<a href="#section-3.8-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="error-response">
+<section id="section-3.9">
+        <h3 id="name-error-response">
+<a href="#section-3.9" class="section-number selfRef">3.9. </a><a href="#name-error-response" class="section-name selfRef">Error Response</a>
+        </h3>
+<p id="section-3.9-1">If the request failed, the authorization server returns an error response as defined in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>. The response <span class="bcp14">MUST</span> use the <code>application/json</code> media type, and the <code>Content-Type</code> header <span class="bcp14">MUST</span> be set to <code>application/json</code>. In addition to the error codes specified in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, the following error codes may be returned:<a href="#section-3.9-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.9-2">
+          <dt id="section-3.9-2.1">unsupported_token_type</dt>
+          <dd style="margin-left: 1.5em" id="section-3.9-2.2">
+            <p id="section-3.9-2.2.1">The authorization server does not support the subject token type indicated by the <code>subject_token_type</code> parameter.<a href="#section-3.9-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-3.9-3">The HTTP status code is determined as specified in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>. In particular, when the error is <code>invalid_client</code> and the client attempted to authenticate via the <code>Authorization</code> request header field, the authorization server responds with HTTP 401 (Unauthorized) and includes a <code>WWW-Authenticate</code> response header field; otherwise it responds with HTTP 400 (Bad Request).<a href="#section-3.9-3" class="pilcrow">¶</a></p>
+<p id="section-3.9-4">When the authorization server rate-limits a client (see <a href="#information-disclosure" class="auto internal xref">Section 5.4</a>), it <span class="bcp14">MAY</span> respond with HTTP 429 (Too Many Requests) <span>[<a href="#RFC6585" class="cite xref">RFC6585</a>]</span> and <span class="bcp14">SHOULD</span> include a <code>Retry-After</code> header field <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>.<a href="#section-3.9-4" class="pilcrow">¶</a></p>
+<p id="section-3.9-5">If the authorization server cannot complete its policy evaluation because of a temporary condition, it <span class="bcp14">MUST NOT</span> return a successful response; it responds with HTTP 503 (Service Unavailable) <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span> and <span class="bcp14">MAY</span> include a <code>Retry-After</code> header field. An empty <code>supported_targets</code> array therefore means that the evaluation completed and no targets are available.<a href="#section-3.9-5" class="pilcrow">¶</a></p>
+<p id="section-3.9-6">The following table summarizes the error conditions of this endpoint:<a href="#section-3.9-6" class="pilcrow">¶</a></p>
+<span id="name-discovery-error-conditions"></span><table class="center" id="table-2">
+          <caption>
+<a href="#table-2" class="selfRef">Table 2</a>:
+<a href="#name-discovery-error-conditions" class="selfRef">Discovery Error Conditions</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Condition</th>
+              <th class="text-left" rowspan="1" colspan="1">HTTP Status</th>
+              <th class="text-left" rowspan="1" colspan="1">Error Code</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">A required parameter is missing, empty, or repeated, or <code>subject_token_type</code> is not a valid URI</td>
+              <td class="text-left" rowspan="1" colspan="1">400</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>invalid_request</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">The subject token is invalid</td>
+              <td class="text-left" rowspan="1" colspan="1">400</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>invalid_request</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">The subject token type is not supported for discovery</td>
+              <td class="text-left" rowspan="1" colspan="1">400</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>unsupported_token_type</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Required client authentication is missing or failed</td>
+              <td class="text-left" rowspan="1" colspan="1">401 or 400</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>invalid_client</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">The client exceeded a rate limit</td>
+              <td class="text-left" rowspan="1" colspan="1">429</td>
+              <td class="text-left" rowspan="1" colspan="1">none</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Policy evaluation could not be completed</td>
+              <td class="text-left" rowspan="1" colspan="1">503</td>
+              <td class="text-left" rowspan="1" colspan="1">none</td>
+            </tr>
+          </tbody>
+        </table>
+<div id="error-response-example">
+<section id="section-3.9.1">
+          <h4 id="name-error-response-example">
+<a href="#section-3.9.1" class="section-number selfRef">3.9.1. </a><a href="#name-error-response-example" class="section-name selfRef">Error Response Example</a>
+          </h4>
+<p id="section-3.9.1-1">The following is an example of an error response:<a href="#section-3.9.1-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-3.9.1-2">
+<pre>
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "error": "invalid_request",
+  "error_description": "The subject token is invalid or expired"
+}
+</pre><a href="#section-3.9.1-2" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="example">
+<section id="section-4">
+      <h2 id="name-example">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-example" class="section-name selfRef">Example</a>
+      </h2>
+<p id="section-4-1">This example demonstrates a complete cross-domain identity chaining workflow described in <span>[<a href="#I-D.ietf-oauth-identity-chaining" class="cite xref">I-D.ietf-oauth-identity-chaining</a>]</span> with the addition of the token exchange target service discovery endpoint.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<div id="step-1-discover-target-services">
+<section id="section-4.1">
+        <h3 id="name-step-1-discover-target-serv">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-step-1-discover-target-serv" class="section-name selfRef">Step 1: Discover Target Services</a>
+        </h3>
+<p id="section-4.1-1">The client begins with a subject access token issued by Domain A and calls the target service discovery endpoint to learn which Token Exchange Targets are available.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<div id="discovery-request">
+<section id="section-4.1.1">
+          <h4 id="name-discovery-request">
+<a href="#section-4.1.1" class="section-number selfRef">4.1.1. </a><a href="#name-discovery-request" class="section-name selfRef">Discovery Request</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="section-4.1.1-1">
+<pre>
+POST https://as.domainA.example/target-discovery HTTP/1.1
+Host: as.domainA.example
+Content-Type: application/x-www-form-urlencoded
+
+client_id=client-A
+&amp;client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&amp;client_assertion=eyJhbGciOi...
+&amp;subject_token=SlAV32hkKG...ACCESSTOKEN...
+&amp;subject_token_type=urn:ietf:params:oauth:token-type:access_token
+</pre><a href="#section-4.1.1-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="discovery-response">
+<section id="section-4.1.2">
+          <h4 id="name-discovery-response">
+<a href="#section-4.1.2" class="section-number selfRef">4.1.2. </a><a href="#name-discovery-response" class="section-name selfRef">Discovery Response</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="section-4.1.2-1">
+<pre>
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "supported_targets": [
+    {
+      "audience": "https://api.domainB.example",
+      "resource": [
+        "https://api.domainB.example/orders",
+        "https://api.domainB.example/inventory"
+      ],
+      "requested_token_type":
+        "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      "scope": "orders.read inventory.read"
+    }
+  ]
+}
+</pre><a href="#section-4.1.2-1" class="pilcrow">¶</a>
+</div>
+<p id="section-4.1.2-2">From this response, the client learns that it may request a token exchange for the audience <code>https://api.domainB.example</code> with the resources <code>https://api.domainB.example/orders</code> and <code>https://api.domainB.example/inventory</code> and the scopes <code>orders.read</code> and <code>inventory.read</code>. The <code>requested_token_type</code> value tells the client to request a JWT to be presented to the Target Service as a <code>jwt-bearer</code> authorization grant <span>[<a href="#RFC7523" class="cite xref">RFC7523</a>]</span>.<a href="#section-4.1.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="step-2-perform-token-exchange">
+<section id="section-4.2">
+        <h3 id="name-step-2-perform-token-exchan">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-step-2-perform-token-exchan" class="section-name selfRef">Step 2: Perform Token Exchange</a>
+        </h3>
+<p id="section-4.2-1">The client now performs a token exchange with Domain A's token endpoint, requesting a JWT for Domain B using the values of the discovered target (see <a href="#target-selection" class="auto internal xref">Section 3.4</a>).<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<div id="token-exchange-request">
+<section id="section-4.2.1">
+          <h4 id="name-token-exchange-request">
+<a href="#section-4.2.1" class="section-number selfRef">4.2.1. </a><a href="#name-token-exchange-request" class="section-name selfRef">Token Exchange Request</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="section-4.2.1-1">
+<pre>
+POST https://as.domainA.example/token HTTP/1.1
+Host: as.domainA.example
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+&amp;client_id=client-A
+&amp;client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&amp;client_assertion=eyJhbGciOi...
+&amp;subject_token=SlAV32hkKG...ACCESSTOKEN...
+&amp;subject_token_type=urn:ietf:params:oauth:token-type:access_token
+&amp;requested_token_type=urn:ietf:params:oauth:grant-type:jwt-bearer
+&amp;audience=https://api.domainB.example
+&amp;resource=https://api.domainB.example/orders
+&amp;resource=https://api.domainB.example/inventory
+&amp;scope=orders.read inventory.read
+</pre><a href="#section-4.2.1-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="token-exchange-response">
+<section id="section-4.2.2">
+          <h4 id="name-token-exchange-response">
+<a href="#section-4.2.2" class="section-number selfRef">4.2.2. </a><a href="#name-token-exchange-response" class="section-name selfRef">Token Exchange Response</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="section-4.2.2-1">
+<pre>
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "access_token": "eyJraWQiOi...DOMAINB.JWT...",
+  "issued_token_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+  "token_type": "N_A",
+  "expires_in": 3600,
+  "scope": "orders.read inventory.read"
+}
+</pre><a href="#section-4.2.2-1" class="pilcrow">¶</a>
+</div>
+<p id="section-4.2.2-2">The client now holds a Domain-B-scoped JWT token that can be used to access the Target Service, derived from Domain A's access token through the token exchange process.<a href="#section-4.2.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-5">
+      <h2 id="name-security-considerations">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<div id="subject-token-validation">
+<section id="section-5.1">
+        <h3 id="name-subject-token-validation">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-subject-token-validation" class="section-name selfRef">Subject Token Validation</a>
+        </h3>
+<p id="section-5.1-1">The authorization server <span class="bcp14">MUST</span> validate the subject token as specified in <a href="#subject-token-processing" class="auto internal xref">Section 3.2.2</a>. In particular, it <span class="bcp14">MUST</span> verify that the token is well-formed for the indicated type, is correctly signed by a trusted issuer, has not expired, has not been revoked (where revocation status is applicable and available), and, where client authentication is required, is associated with the authenticated client. A token that fails validation <span class="bcp14">MUST</span> be rejected as described in <a href="#subject-token-processing" class="auto internal xref">Section 3.2.2</a>.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="client-authentication">
+<section id="section-5.2">
+        <h3 id="name-client-authentication">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-client-authentication" class="section-name selfRef">Client Authentication</a>
+        </h3>
+<p id="section-5.2-1">The authorization server <span class="bcp14">SHOULD</span> require client authentication for the discovery endpoint to prevent unauthorized access to authorization information. The authorization server <span class="bcp14">MUST</span> support at least one of the client authentication methods defined in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-2.3" class="relref">Section 2.3</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>. The client authentication required for discovery is at least that required for token exchange, and an unauthenticated <code>client_id</code> value cannot add targets to a response (see <a href="#request-parameters" class="auto internal xref">Section 3.2.1</a>).<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authorization-policy-enforcement">
+<section id="section-5.3">
+        <h3 id="name-authorization-policy-enforc">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-authorization-policy-enforc" class="section-name selfRef">Authorization Policy Enforcement</a>
+        </h3>
+<p id="section-5.3-1">The authorization server <span class="bcp14">MUST</span> evaluate both the subject token and the client's permissions when determining which Token Exchange Targets to return. The server <span class="bcp14">MUST</span> only return targets that the client is authorized to request in a subsequent token exchange operation. The specific authorization policy evaluation mechanism is implementation-specific and <span class="bcp14">MAY</span> be based on scopes, claims, resource-based access control, attribute-based access control, or other authorization models supported by the authorization server.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="information-disclosure">
+<section id="section-5.4">
+        <h3 id="name-information-disclosure">
+<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-information-disclosure" class="section-name selfRef">Information Disclosure</a>
+        </h3>
+<p id="section-5.4-1">The discovery endpoint reveals information about which Target Services are available for a given subject token and client. This information could be used by an attacker to enumerate authorization relationships. To mitigate this risk:<a href="#section-5.4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.4-2.1">
+            <p id="section-5.4-2.1.1">The authorization server <span class="bcp14">SHOULD</span> require client authentication<a href="#section-5.4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.4-2.2">
+            <p id="section-5.4-2.2.1">The authorization server <span class="bcp14">SHOULD</span> apply rate limiting to prevent enumeration attacks<a href="#section-5.4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.4-2.3">
+            <p id="section-5.4-2.3.1">The authorization server <span class="bcp14">MAY</span> return different results based on the authenticated client to limit information disclosure<a href="#section-5.4-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-5.4-3">Because each target describes parameters that are authorized together, a response can reveal finer-grained policy than a merged list of scopes would. For example, a read target without a matching write target can reveal that a claim needed for write access is not available for the subject. The authorization server <span class="bcp14">MAY</span> omit targets to limit such disclosure.
+* The authorization server <span class="bcp14">SHOULD</span> log access to the discovery endpoint for security monitoring<a href="#section-5.4-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="multi-tenant-information-disclosure">
+<section id="section-5.5">
+        <h3 id="name-multi-tenant-information-di">
+<a href="#section-5.5" class="section-number selfRef">5.5. </a><a href="#name-multi-tenant-information-di" class="section-name selfRef">Multi-Tenant Information Disclosure</a>
+        </h3>
+<p id="section-5.5-1">For multi-tenant Target Services, the <code>audience</code>, <code>resource</code>, and <code>display_name</code> values of targets can reveal the existence of specific tenants. This information could be used by an attacker to enumerate tenants. The authorization server <span class="bcp14">MUST</span> only return target objects that the authenticated client is authorized to discover, applying the same authorization policy enforcement and information disclosure mitigations described in this section.<a href="#section-5.5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="token-confidentiality">
+<section id="section-5.6">
+        <h3 id="name-token-confidentiality">
+<a href="#section-5.6" class="section-number selfRef">5.6. </a><a href="#name-token-confidentiality" class="section-name selfRef">Token Confidentiality</a>
+        </h3>
+<p id="section-5.6-1">The subject token is transmitted in the request. The authorization server <span class="bcp14">MUST</span> require the use of TLS as specified in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-1.6" class="relref">Section 1.6</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span> to protect the token in transit. Because the request body carries a live credential, the authorization server <span class="bcp14">MUST NOT</span> record the <code>subject_token</code> (or other equally sensitive request content) in logs, audit records, or error reports, and <span class="bcp14">SHOULD</span> avoid emitting it where it could be retained by intermediaries.<a href="#section-5.6-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="error-handling">
+<section id="section-5.7">
+        <h3 id="name-error-handling">
+<a href="#section-5.7" class="section-number selfRef">5.7. </a><a href="#name-error-handling" class="section-name selfRef">Error Handling</a>
+        </h3>
+<p id="section-5.7-1">The authorization server <span class="bcp14">MUST NOT</span> provide detailed error messages that could aid an attacker in understanding the authorization server's internal state or policies. Error responses <span class="bcp14">SHOULD</span> be generic and not reveal specific information about why a request failed beyond what is necessary for the client to correct the request.<a href="#section-5.7-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="privacy-considerations">
+<section id="section-6">
+      <h2 id="name-privacy-considerations">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-privacy-considerations" class="section-name selfRef">Privacy Considerations</a>
+      </h2>
+<p id="section-6-1">The discovery endpoint returns information about authorization relationships between subjects, clients, and Target Services. This information may be considered privacy-sensitive, as it reveals:<a href="#section-6-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6-2.1">
+          <p id="section-6-2.1.1">Which Target Services a subject is authorized to access<a href="#section-6-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-2.2">
+          <p id="section-6-2.2.1">The scope of permissions available for each Target Service<a href="#section-6-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-2.3">
+          <p id="section-6-2.3.1">The existence of authorization relationships<a href="#section-6-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-2.4">
+          <p id="section-6-2.4.1">For multi-tenant Target Services, the specific tenants a subject is associated with or authorized to access, as conveyed by the <code>audience</code>, <code>resource</code>, and <code>display_name</code> values of targets<a href="#section-6-2.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-6-3">To protect privacy:<a href="#section-6-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6-4.1">
+          <p id="section-6-4.1.1">The authorization server <span class="bcp14">SHOULD</span> only return information that the authenticated client is authorized to know<a href="#section-6-4.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-4.2">
+          <p id="section-6-4.2.1">The authorization server <span class="bcp14">SHOULD</span> apply the principle of least privilege when determining which Token Exchange Targets to return<a href="#section-6-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-4.3">
+          <p id="section-6-4.3.1">The authorization server <span class="bcp14">SHOULD</span> only return targets for the tenants that both the subject and the authenticated client are authorized to access<a href="#section-6-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-4.4">
+          <p id="section-6-4.4.1">The authorization server <span class="bcp14">SHOULD</span> log access to the discovery endpoint in accordance with applicable privacy regulations<a href="#section-6-4.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-4.5">
+          <p id="section-6-4.5.1">The authorization server <span class="bcp14">MAY</span> provide mechanisms for subjects to control or limit the information returned by the discovery endpoint<a href="#section-6-4.5.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-7">
+      <h2 id="name-iana-considerations">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<div id="oauth-authorization-server-metadata-registry">
+<section id="section-7.1">
+        <h3 id="name-oauth-authorization-server-">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-oauth-authorization-server-" class="section-name selfRef">OAuth Authorization Server Metadata Registry</a>
+        </h3>
+<p id="section-7.1-1">This specification registers the following value in the IANA "OAuth Authorization Server Metadata" registry established by <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>.<a href="#section-7.1-1" class="pilcrow">¶</a></p>
+<p id="section-7.1-2">Metadata Name: <code>token_exchange_targets_endpoint</code><a href="#section-7.1-2" class="pilcrow">¶</a></p>
+<p id="section-7.1-3">Metadata Description: URL of the token exchange target service discovery endpoint<a href="#section-7.1-3" class="pilcrow">¶</a></p>
+<p id="section-7.1-4">Change Controller: IETF<a href="#section-7.1-4" class="pilcrow">¶</a></p>
+<p id="section-7.1-5">Specification Document(s): [[ This document ]]<a href="#section-7.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="oauth-extensions-error-registry">
+<section id="section-7.2">
+        <h3 id="name-oauth-extensions-error-regi">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-oauth-extensions-error-regi" class="section-name selfRef">OAuth Extensions Error Registry</a>
+        </h3>
+<p id="section-7.2-1">This specification registers the following error in the IANA "OAuth Extensions Error Registry" established by <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, adding a usage location for the token exchange target service discovery endpoint. The error name <code>unsupported_token_type</code> is also registered for other usage locations (for example, the token revocation endpoint); this registration adds a distinct usage location and does not change the existing entries.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<p id="section-7.2-2">Error Name: <code>unsupported_token_type</code><a href="#section-7.2-2" class="pilcrow">¶</a></p>
+<p id="section-7.2-3">Error Usage Location: Token exchange target service discovery endpoint response<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+<p id="section-7.2-4">Related Protocol Extension: OAuth 2.0 Token Exchange Target Service Discovery<a href="#section-7.2-4" class="pilcrow">¶</a></p>
+<p id="section-7.2-5">Change Controller: IETF<a href="#section-7.2-5" class="pilcrow">¶</a></p>
+<p id="section-7.2-6">Specification Document(s): [[ This document ]]<a href="#section-7.2-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-8">
+      <h2 id="name-references">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-8.1">
+        <h3 id="name-normative-references">
+<a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC6749">[RFC6749]</dt>
+        <dd>
+<span class="refAuthor">Hardt, D., Ed.</span>, <span class="refTitle">"The OAuth 2.0 Authorization Framework"</span>, <span class="seriesInfo">RFC 6749</span>, <span class="seriesInfo">DOI 10.17487/RFC6749</span>, <time datetime="2012-10" class="refDate">October 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6749">https://www.rfc-editor.org/info/rfc6749</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7523">[RFC7523]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Campbell, B.</span>, and <span class="refAuthor">C. Mortimore</span>, <span class="refTitle">"JSON Web Token (JWT) Profile for OAuth 2.0 Client Authentication and Authorization Grants"</span>, <span class="seriesInfo">RFC 7523</span>, <span class="seriesInfo">DOI 10.17487/RFC7523</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7523">https://www.rfc-editor.org/info/rfc7523</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8259">[RFC8259]</dt>
+        <dd>
+<span class="refAuthor">Bray, T., Ed.</span>, <span class="refTitle">"The JavaScript Object Notation (JSON) Data Interchange Format"</span>, <span class="seriesInfo">STD 90</span>, <span class="seriesInfo">RFC 8259</span>, <span class="seriesInfo">DOI 10.17487/RFC8259</span>, <time datetime="2017-12" class="refDate">December 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8259">https://www.rfc-editor.org/info/rfc8259</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8707">[RFC8707]</dt>
+        <dd>
+<span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"Resource Indicators for OAuth 2.0"</span>, <span class="seriesInfo">RFC 8707</span>, <span class="seriesInfo">DOI 10.17487/RFC8707</span>, <time datetime="2020-02" class="refDate">February 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8707">https://www.rfc-editor.org/info/rfc8707</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8414">[RFC8414]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Sakimura, N.</span>, and <span class="refAuthor">J. Bradley</span>, <span class="refTitle">"OAuth 2.0 Authorization Server Metadata"</span>, <span class="seriesInfo">RFC 8414</span>, <span class="seriesInfo">DOI 10.17487/RFC8414</span>, <time datetime="2018-06" class="refDate">June 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8414">https://www.rfc-editor.org/info/rfc8414</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8693">[RFC8693]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Nadalin, A.</span>, <span class="refAuthor">Campbell, B., Ed.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">C. Mortimore</span>, <span class="refTitle">"OAuth 2.0 Token Exchange"</span>, <span class="seriesInfo">RFC 8693</span>, <span class="seriesInfo">DOI 10.17487/RFC8693</span>, <time datetime="2020-01" class="refDate">January 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8693">https://www.rfc-editor.org/info/rfc8693</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9111">[RFC9111]</dt>
+        <dd>
+<span class="refAuthor">Fielding, R., Ed.</span>, <span class="refAuthor">Nottingham, M., Ed.</span>, and <span class="refAuthor">J. Reschke, Ed.</span>, <span class="refTitle">"HTTP Caching"</span>, <span class="seriesInfo">STD 98</span>, <span class="seriesInfo">RFC 9111</span>, <span class="seriesInfo">DOI 10.17487/RFC9111</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9111">https://www.rfc-editor.org/info/rfc9111</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9396">[RFC9396]</dt>
+        <dd>
+<span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Richer, J.</span>, and <span class="refAuthor">B. Campbell</span>, <span class="refTitle">"OAuth 2.0 Rich Authorization Requests"</span>, <span class="seriesInfo">RFC 9396</span>, <span class="seriesInfo">DOI 10.17487/RFC9396</span>, <time datetime="2023-05" class="refDate">May 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9396">https://www.rfc-editor.org/info/rfc9396</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2119">https://www.rfc-editor.org/info/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+      <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8174">https://www.rfc-editor.org/info/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-8.2">
+        <h3 id="name-informative-references">
+<a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC6585">[RFC6585]</dt>
+        <dd>
+<span class="refAuthor">Nottingham, M.</span> and <span class="refAuthor">R. Fielding</span>, <span class="refTitle">"Additional HTTP Status Codes"</span>, <span class="seriesInfo">RFC 6585</span>, <span class="seriesInfo">DOI 10.17487/RFC6585</span>, <time datetime="2012-04" class="refDate">April 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6585">https://www.rfc-editor.org/info/rfc6585</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6755">[RFC6755]</dt>
+        <dd>
+<span class="refAuthor">Campbell, B.</span> and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"An IETF URN Sub-Namespace for OAuth"</span>, <span class="seriesInfo">RFC 6755</span>, <span class="seriesInfo">DOI 10.17487/RFC6755</span>, <time datetime="2012-10" class="refDate">October 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6755">https://www.rfc-editor.org/info/rfc6755</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8705">[RFC8705]</dt>
+        <dd>
+<span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Sakimura, N.</span>, and <span class="refAuthor">T. Lodderstedt</span>, <span class="refTitle">"OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens"</span>, <span class="seriesInfo">RFC 8705</span>, <span class="seriesInfo">DOI 10.17487/RFC8705</span>, <time datetime="2020-02" class="refDate">February 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8705">https://www.rfc-editor.org/info/rfc8705</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9110">[RFC9110]</dt>
+        <dd>
+<span class="refAuthor">Fielding, R., Ed.</span>, <span class="refAuthor">Nottingham, M., Ed.</span>, and <span class="refAuthor">J. Reschke, Ed.</span>, <span class="refTitle">"HTTP Semantics"</span>, <span class="seriesInfo">STD 97</span>, <span class="seriesInfo">RFC 9110</span>, <span class="seriesInfo">DOI 10.17487/RFC9110</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9110">https://www.rfc-editor.org/info/rfc9110</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9449">[RFC9449]</dt>
+        <dd>
+<span class="refAuthor">Fett, D.</span>, <span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Jones, M.</span>, and <span class="refAuthor">D. Waite</span>, <span class="refTitle">"OAuth 2.0 Demonstrating Proof of Possession (DPoP)"</span>, <span class="seriesInfo">RFC 9449</span>, <span class="seriesInfo">DOI 10.17487/RFC9449</span>, <time datetime="2023-09" class="refDate">September 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9449">https://www.rfc-editor.org/info/rfc9449</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.zehavi-oauth-rar-metadata">[I-D.zehavi-oauth-rar-metadata]</dt>
+        <dd>
+<span class="refAuthor">Zehavi, Y.</span>, <span class="refTitle">"OAuth 2.0 RAR Metadata and Error Remediation"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-zehavi-oauth-rar-metadata-06</span>, <time datetime="2026-08-09" class="refDate">9 August 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-zehavi-oauth-rar-metadata-06">https://datatracker.ietf.org/doc/html/draft-zehavi-oauth-rar-metadata-06</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-oauth-identity-chaining">[I-D.ietf-oauth-identity-chaining]</dt>
+        <dd>
+<span class="refAuthor">Schwenkschuster, A.</span>, <span class="refAuthor">Kasselman, P.</span>, <span class="refAuthor">Burgin, K.</span>, <span class="refAuthor">Jenkins, M. J.</span>, <span class="refAuthor">Campbell, B.</span>, and <span class="refAuthor">A. Parecki</span>, <span class="refTitle">"OAuth Identity and Authorization Chaining Across Domains"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-oauth-identity-chaining-17</span>, <time datetime="2026-07-19" class="refDate">19 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-chaining-17">https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-chaining-17</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.mcguinness-oauth-grant-catalog">[I-D.mcguinness-oauth-grant-catalog]</dt>
+        <dd>
+<span class="refAuthor">McGuinness, K.</span>, <span class="refTitle">"OAuth Authorization Grant Catalog"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-mcguinness-oauth-grant-catalog-02</span>, <time datetime="2026-12-19" class="refDate">19 December 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-mcguinness-oauth-grant-catalog-02">https://datatracker.ietf.org/doc/html/draft-mcguinness-oauth-grant-catalog-02</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.oauth-identity-assertion-authz-grant">[I-D.oauth-identity-assertion-authz-grant]</dt>
+      <dd>
+<span class="refAuthor">Parecki, A.</span>, <span class="refAuthor">McGuinness, K.</span>, and <span class="refAuthor">B. Campbell</span>, <span class="refTitle">"Identity Assertion JWT Authorization Grant"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-oauth-identity-assertion-authz-grant-06</span>, <time datetime="2026-10-31" class="refDate">31 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06">https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-A">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-A-1">The authors would like to thank the following individuals who contributed ideas, feedback, and wording that helped shape this specification: Max Gerber<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="document-history">
+<section id="appendix-B">
+      <h2 id="name-document-history">
+<a href="#name-document-history" class="section-name selfRef">Document History</a>
+      </h2>
+<p id="appendix-B-1">-03<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-2.1">
+          <p id="appendix-B-2.1.1">Added optional discovery of Rich Authorization Requests (RFC 9396) authorization details: the optional <code>authorization_details_types</code> target property, which lists the authorization details types eligible for a target (listing a type does not authorize a specific <code>authorization_details</code> object), and a Relationship to Rich Authorization Requests section that aligns this endpoint (dynamic, per-subject) with the Authorization Details Types Metadata endpoint (static, authorization-server-wide) of draft-zehavi-oauth-rar-metadata. RFC 9396 is referenced normatively.<a href="#appendix-B-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.2">
+          <p id="appendix-B-2.2.1">Made Token Exchange Targets independent: removed the rule that the <code>(audience, resource set)</code> pair is unique and that <code>scope</code> aggregates the scopes authorized for it. Targets may share an audience and resource but must differ in a target-defining property, and must not merge permissions that are authorized only separately. Added a Using Discovered Targets section: the client uses one target's values, may request a subset of its scopes, and cannot infer that parameters of different targets can be combined.<a href="#appendix-B-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.3">
+          <p id="appendix-B-2.3.1">Replaced the optional <code>supported_token_types</code> array with the <span class="bcp14">REQUIRED</span> <code>requested_token_type</code> string; a target that offers several token types becomes several targets.<a href="#appendix-B-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.4">
+          <p id="appendix-B-2.4.1">Removed the <code>tenant</code> and <code>client_id</code> properties. Multi-tenant Target Services are represented with <code>audience</code> and <code>resource</code> values, aligned with Section 4.3 of ID-JAG, instead of always requiring a distinct <code>audience</code> per tenant.<a href="#appendix-B-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.5">
+          <p id="appendix-B-2.5.1">Added a Sender-Constrained Tokens section: a target is returned only when the client's registered binding behavior fits the target's binding requirements.<a href="#appendix-B-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.6">
+          <p id="appendix-B-2.6.1">Required at least the client authentication that applies to token exchange; an unauthenticated <code>client_id</code> can no longer add targets to a response.<a href="#appendix-B-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.7">
+          <p id="appendix-B-2.7.1">Required that discovery not consume the subject token.<a href="#appendix-B-2.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.8">
+          <p id="appendix-B-2.8.1">Required <code>Cache-Control: no-store</code> on every response, removing the private caching option; added HTTP 503 for incomplete policy evaluation and a table of error conditions.<a href="#appendix-B-2.8.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.9">
+          <p id="appendix-B-2.9.1">Added an informative Relationship to the Authorization Grant Catalog section.<a href="#appendix-B-2.9.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.10">
+          <p id="appendix-B-2.10.1">Renamed the metadata parameter to <code>token_exchange_targets_endpoint</code>.<a href="#appendix-B-2.10.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.11">
+          <p id="appendix-B-2.11.1">Pinned the ID-JAG reference to draft -06; added informative references to RFC 8705, RFC 9449, and the Authorization Grant Catalog.<a href="#appendix-B-2.11.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="appendix-B-3">-02<a href="#appendix-B-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-4.1">
+          <p id="appendix-B-4.1.1">Added optional support for multi-tenant Target Services that share an authorization server and/or resource across tenants, via the optional <code>tenant</code>, <code>display_name</code>, and <code>client_id</code> properties and a new Multi-Tenant Target Services section; a distinct <code>audience</code> per tenant selects the tenant without changing the OAuth 2.0 Token Exchange request contract.<a href="#appendix-B-4.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.2">
+          <p id="appendix-B-4.2.1">Added a terminology section defining "Target Service" (the downstream service) and "Token Exchange Target" (a pre-authorized combination of Token Exchange request parameters); named each response element a "target object"; and clarified that discovery returns authorized Token Exchange Targets, not an assertion that a service is reachable.<a href="#appendix-B-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.3">
+          <p id="appendix-B-4.3.1">Defined the <code>audience</code> property as the exact, opaque value the client uses verbatim in Token Exchange, with authorization-server-defined syntax unless profiled, and specified that the <code>(audience, resource set)</code> pair uniquely identifies a target whose <code>scope</code> is the aggregate authorized for that pair.<a href="#appendix-B-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.4">
+          <p id="appendix-B-4.4.1">Clarified requesting a JWT for use as an RFC 7523 <code>jwt-bearer</code> authorization grant: examples and <code>supported_token_types</code> use <code>urn:ietf:params:oauth:grant-type:jwt-bearer</code> as the token type value (replacing the invalid <code>urn:ietf:params:oauth:token-type:jwt-bearer</code>), a token type identifier must identify the requested token type or usage, and RFC 7523 is now normative.<a href="#appendix-B-4.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.5">
+          <p id="appendix-B-4.5.1">Aligned the <code>resource</code> property with RFC 8707 (absolute URI, no fragment, array entries mapping to repeated <code>resource</code> parameters).<a href="#appendix-B-4.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.6">
+          <p id="appendix-B-4.6.1">Consolidated empty-value handling into a single rule: optional properties with an empty string, empty array, or null value are omitted, and a present <code>scope</code> contains at least one value.<a href="#appendix-B-4.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.7">
+          <p id="appendix-B-4.7.1">Clarified the client identity model (client authentication parameters are not unknown parameters; public-client identification) and that the requesting client's permissions are evaluated.<a href="#appendix-B-4.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.8">
+          <p id="appendix-B-4.8.1">Switched the caching reference to RFC 9111 (normative): no-store by default, with bounded private caching as an opt-in and no shared-cache storage.<a href="#appendix-B-4.8.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.9">
+          <p id="appendix-B-4.9.1">Defined error behavior: registered an <code>unsupported_token_type</code> usage location in the OAuth Extensions Error Registry, mapped <code>invalid_client</code> to HTTP 401 per RFC 6749, and added HTTP 429 with <code>Retry-After</code> (RFC 6585, RFC 9110) for rate limiting.<a href="#appendix-B-4.9.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.10">
+          <p id="appendix-B-4.10.1">Strengthened security and privacy guidance: the subject token must not be logged, the subject-token revocation check applies where revocation status is available, and multi-tenant tenant/client information is disclosed only to authorized clients.<a href="#appendix-B-4.10.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.11">
+          <p id="appendix-B-4.11.1">Moved the Authorization Server Metadata parameter into the endpoint section so the endpoint URL is discovered before it is used.<a href="#appendix-B-4.11.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.12">
+          <p id="appendix-B-4.12.1">Editorial: replaced the obsolete RFC 7159 reference with RFC 8259, corrected the <code>abbrev</code> value, set IANA change controllers to IETF, added client authentication to the examples, narrowed the abstract, and made terminology and capitalization consistent.<a href="#appendix-B-4.12.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="appendix-B-5">-01<a href="#appendix-B-5" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-6.1">
+          <p id="appendix-B-6.1.1">Changed discovery response to an object for extensibility with supported_targets param<a href="#appendix-B-6.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-6.2">
+          <p id="appendix-B-6.2.1">Updated references<a href="#appendix-B-6.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="appendix-B-7">-00<a href="#appendix-B-7" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-8.1">
+          <p id="appendix-B-8.1.1">Initial revision<a href="#appendix-B-8.1.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-C">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Karl McGuinness</span></div>
+<div dir="auto" class="left"><span class="org">Independent</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:public@karlmcguinness.com" class="email">public@karlmcguinness.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Aaron Parecki</span></div>
+<div dir="auto" class="left"><span class="org">Okta</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:aaron@parecki.com" class="email">aaron@parecki.com</a>
+</div>
+<div class="url">
+<span>URI:</span>
+<a href="https://aaronparecki.com" class="url">https://aaronparecki.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
