@@ -241,7 +241,7 @@ If no Token Exchange Targets are available for the given subject token and clien
 
 The authorization server MAY omit targets, for example to limit disclosure (see {{information-disclosure}}) or to return only the choices that are useful to the client. The absence of a combination of parameters from the response does not mean that a token exchange request for it will fail.
 
-Discovery results reflect authorization at the time of the request and are not a guarantee. The authorization server evaluates each token exchange request on its own, without regard to any earlier discovery response. Discovery creates no reservation or other state that a token exchange request refers to, and a client can make a token exchange request without first calling this endpoint. A token exchange request for a discovered target might still fail (for example, if policy changed, the subject token expired, or the target became unavailable in the interim). A client MUST handle errors from the token exchange request {{RFC8693}} rather than assuming a discovered target will succeed.
+Discovery results reflect authorization at the time of the request and are not a guarantee. The authorization server MUST evaluate each token exchange request on its own, without regard to any earlier discovery response. Discovery creates no reservation or other state that a token exchange request refers to, and a client can make a token exchange request without first calling this endpoint. A token exchange request for a discovered target might still fail (for example, if policy changed, the subject token expired, or the target became unavailable in the interim). A client MUST handle errors from the token exchange request {{RFC8693}} rather than assuming a discovered target will succeed.
 
 ### Response Example
 
@@ -267,7 +267,10 @@ The following is an example of a successful discovery response:
         },
         {
           "audience": "https://api.example.com",
-          "resource": "https://api.example.com/orders",
+          "resource": [
+            "https://api.example.com/orders",
+            "https://api.example.com/inventory"
+          ],
           "requested_token_type":
             "urn:ietf:params:oauth:token-type:access_token",
           "scope": "orders.write",
@@ -288,7 +291,7 @@ The following is an example of a successful discovery response:
       ]
     }
 
-The first two targets share an audience. A client that needs to read inventory and update orders makes two token exchange requests, one for each target; the response does not indicate that a single request combining `orders.write` with `inventory.read` would be authorized.
+The first two targets share an audience and resources and differ only in their scopes. A client that needs to read inventory and update orders makes two token exchange requests, one for each target; the response does not indicate that a single request combining `orders.write` with `inventory.read` would be authorized.
 
 ## Using Discovered Targets {#target-selection}
 
@@ -312,7 +315,7 @@ A Target Service can require the issued token to be sender-constrained, for exam
 To avoid returning targets that fail for these reasons, the authorization server uses the client's trusted registration:
 
 * The authorization server MUST NOT return a target that requires a binding method unless the client's registration shows that the client uses that method, for example a client whose `dpop_bound_access_tokens` client metadata ({{Section 5.2 of RFC9449}}) or `tls_client_certificate_bound_access_tokens` client metadata ({{Section 3.4 of RFC8705}}) is `true`.
-* The authorization server MUST NOT return a target that it cannot issue with a binding to a client whose registration shows that the client always uses a binding method.
+* If the client's registration shows that the client always uses a binding method, the authorization server MUST NOT return a target that it cannot issue with that binding.
 
 A client whose `dpop_bound_access_tokens` client metadata is `true` sends a DPoP proof in every token request, because the authorization server rejects its token requests that lack one ({{Section 5.2 of RFC9449}}).
 
@@ -522,9 +525,9 @@ The discovery endpoint reveals information about which Target Services are avail
 * The authorization server SHOULD require client authentication
 * The authorization server SHOULD apply rate limiting to prevent enumeration attacks
 * The authorization server MAY return different results based on the authenticated client to limit information disclosure
+* The authorization server SHOULD log access to the discovery endpoint for security monitoring
 
 Because each target describes parameters that are authorized together, a response can reveal finer-grained policy than a merged list of scopes would. For example, a read target without a matching write target can reveal that a claim needed for write access is not available for the subject. The authorization server MAY omit targets to limit such disclosure.
-* The authorization server SHOULD log access to the discovery endpoint for security monitoring
 
 ## Multi-Tenant Information Disclosure
 
