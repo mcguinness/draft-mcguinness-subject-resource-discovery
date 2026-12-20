@@ -1082,9 +1082,9 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
    [I-D.zehavi-oauth-rar-metadata]
               Zehavi, Y., "OAuth 2.0 RAR Metadata and Error
               Remediation", Work in Progress, Internet-Draft, draft-
-              zehavi-oauth-rar-metadata-05, 4 July 2026,
+              zehavi-oauth-rar-metadata-06, 9 August 2026,
               <https://datatracker.ietf.org/doc/html/draft-zehavi-oauth-
-              rar-metadata-05>.
+              rar-metadata-06>.
 
    [I-D.ietf-oauth-identity-chaining]
               Schwenkschuster, A., Kasselman, P., Burgin, K., Jenkins,
